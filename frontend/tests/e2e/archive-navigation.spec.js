@@ -73,7 +73,7 @@ for (const width of [1440, 390]) test(`shared service navigation and account res
   await page.screenshot({ path: test.info().outputPath(`navigation-${width}.png`), fullPage: true })
 })
 
-test('music, shop and wardrobe follow system colors without moving navigation or content', async ({ page }) => {
+test('music, shop and wardrobe stay dark across system color preferences without moving navigation or content', async ({ page }) => {
   const mobile = page.viewportSize().width <= 800
   if (mobile) await page.setViewportSize({ width: 390, height: 900 })
   let resolveAuth
@@ -108,8 +108,7 @@ test('music, shop and wardrobe follow system colors without moving navigation or
       for (const selector of [surface, nav]) {
         const bg = await luminance(selector, 'backgroundColor')
         const fg = await luminance(selector, 'color')
-        if (theme === 'dark') expect(bg).toBeLessThan(.1)
-        else expect(bg).toBeGreaterThan(.8)
+        expect(bg).toBeLessThan(.1)
         expect((Math.max(bg, fg) + .05) / (Math.min(bg, fg) + .05)).toBeGreaterThanOrEqual(4.5)
       }
       await layout.expectStable()

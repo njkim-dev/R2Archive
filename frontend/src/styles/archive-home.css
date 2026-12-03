@@ -1,18 +1,15 @@
 .archive-portal {
-  --paper: #f7f8fb;
-  --surface: #fff;
-  --ink: #171e32;
-  --muted: #526078;
-  --line: #dce1eb;
-  --tint: #edf2ff;
-  --brand: #194ac8;
+  --paper: #151922;
+  --surface: #202634;
+  --ink: #f3f6fc;
+  --muted: #adb9cc;
+  --line: #344056;
+  --tint: #273951;
+  --brand: #9bceff;
   background: var(--paper);
   color: var(--ink);
   min-height: calc(100svh - var(--archive-mobile-top));
   font-family: Pretendard, "Malgun Gothic", system-ui, sans-serif;
-}
-@media (prefers-color-scheme: dark) {
-  .archive-portal { --paper: #151922; --surface: #202634; --ink: #f3f6fc; --muted: #adb9cc; --line: #344056; --tint: #273951; --brand: #9bceff; }
 }
 .portal-wrap { max-width: 1230px; margin: auto; padding: clamp(16px,3vw,36px); }
 .archive-portal .masthead { isolation: isolate; position: relative; overflow: hidden; display: grid; align-content: center; min-height: clamp(168px,19vw,224px); padding: 24px clamp(22px,4vw,54px); background: #09213c; color: white; border-radius: 16px 16px 0 0; }
