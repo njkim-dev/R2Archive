@@ -12,11 +12,7 @@ const pages = [
   { to: '/personal-categories', label: '음악 카테고리', chinese: true, login: true },
   { to: '/updates', label: '업데이트 내역' },
 ]
-const management = [
-  { to: '/removed-songs', label: '미출시곡' },
-  { to: '/analytics', label: '접속 통계' },
-  { to: '/game-repair/admin', label: '복구 기능 관리' },
-]
+const removedSongs = { to: '/removed-songs', label: '미출시곡' }
 
 export default function PageNavigation({ onNavigate }) {
   const { user, openLogin, isAdmin } = useStore()
@@ -43,7 +39,7 @@ export default function PageNavigation({ onNavigate }) {
     {available.map((page, i) => link(page, i < 3 ? 'music-tab' : 'music-tab secondary-tab'))}
     {(extra.length > 0 || isAdmin) && <div ref={group} className={'music-overflow' + (isAdmin ? ' has-admin' : '')}>
       <button type="button" ref={trigger} aria-expanded={open} onClick={() => setOpen(!open)}>더보기 <ChevronDown size={14} /></button>
-      {open && <div className="music-overflow-list">{extra.map(page => link(page, 'extra-tab'))}{isAdmin && management.map(page => link(page, 'admin-tab'))}</div>}
+      {open && <div className="music-overflow-list">{extra.map(page => link(page, 'extra-tab'))}{isAdmin && link(removedSongs, 'admin-tab')}</div>}
     </div>}
   </nav>
 }

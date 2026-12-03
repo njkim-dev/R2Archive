@@ -11,7 +11,37 @@ for (const loggedIn of [false, true]) test(`admin history is not requested by ${
   const requests = await setup(page, { loggedIn, admin: false })
   await page.goto('/shop/admin')
   await expect(page.getByText('관리자만 이용할 수 있습니다.')).toBeVisible()
+  await expect(page.getByRole('navigation', { name: '관리자 도구 메뉴' })).toHaveCount(0)
   expect(requests.filter(path => path.startsWith('/api/shop/image-search/admin'))).toEqual([])
+})
+
+test('admins reach statistics and repair management from admin tools on desktop and mobile', async ({ page }) => {
+  if (page.viewportSize().width <= 800) await page.setViewportSize({ width: 390, height: 900 })
+  await setup(page)
+  await page.route('**/api/shop/image-search/admin/history?*', route => route.fulfill({ json: listing }))
+  await page.route('**/api/admin/analytics/summary?*', route => route.fulfill({ json: {} }))
+  await page.route('**/api/game-repair/status', route => route.fulfill({ json: { enabled: true, revision: 'initial' } }))
+  await page.goto('/')
+  const music = page.getByRole('navigation', { name: '음악 메뉴' })
+  await music.getByRole('button', { name: '더보기' }).click()
+  await expect(music.getByRole('link', { name: '미출시곡' })).toBeVisible()
+  await expect(music.locator('a[href="/analytics"], a[href="/game-repair/admin"]')).toHaveCount(0)
+  await page.keyboard.press('Escape')
+  if (page.viewportSize().width <= 800) await page.getByRole('button', { name: '전체 메뉴 열기' }).click()
+  await page.getByRole('link', { name: '관리자 도구', exact: true }).click()
+  const tools = page.getByRole('navigation', { name: '관리자 도구 메뉴' })
+  for (const [label, path, heading] of [
+    ['접속 통계', '/analytics', '접속 통계'],
+    ['게임 복구 관리', '/game-repair/admin', '복구 기능 관리'],
+    ['이미지 검색 검수', '/shop/admin', '관리자 도구'],
+  ]) {
+    const link = tools.getByRole('link', { name: label })
+    await link.click()
+    await expect(page).toHaveURL(url => url.pathname === path)
+    await expect(link).toHaveAttribute('aria-current', 'page')
+    await expect(page.getByRole('heading', { name: heading, exact: true })).toBeVisible()
+    await expect(music).toHaveCount(0)
+  }
 })
 
 for (const width of [1440, 390]) test(`admin opens a failed all-part search with missing outline at ${width}px`, async ({ page }) => {
@@ -33,7 +63,7 @@ for (const width of [1440, 390]) test(`admin opens a failed all-part search with
   await page.goto('/shop/admin')
   const row = page.getByRole('button', { name: /검색 실패/ })
   await expect(row).toBeVisible()
-  const watch = await watchLayout(page, ['.shop-admin-filters', '.shop-admin-list-status', '.shop-admin-layout', '.shop-admin-history-list', '.shop-admin-detail'])
+  const watch = await watchLayout(page, ['nav[aria-label="관리자 도구 메뉴"]', '.shop-admin-filters', '.shop-admin-list-status', '.shop-admin-layout', '.shop-admin-history-list', '.shop-admin-detail'])
   await row.click()
   await expect.poll(() => !!releaseDetail).toBe(true)
   await expect(page.getByText('검색 내용을 불러오는 중입니다.')).toBeVisible()

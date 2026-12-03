@@ -2,7 +2,7 @@ import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { ChevronRight, Home, LogIn, LogOut, Menu, MessageCircle, Music2, Pencil, ShieldCheck, ShoppingBag, UserRound, Wrench, X } from 'lucide-react'
 import useStore from '../store/useStore'
-import { ARCHIVE_HOME_URL, archiveSection, navigationTarget } from '../utils/archiveNavigation'
+import { ADMIN_TOOLS, ARCHIVE_HOME_URL, archiveSection, navigationTarget } from '../utils/archiveNavigation'
 import ArchiveBrand from './ArchiveBrand'
 import PageNavigation from './PageNavigation'
 import { ARCHIVE_BASE, SERVER_MODE } from '../utils/serverMode'
@@ -45,7 +45,7 @@ function NavigationItem({ section, active, onNavigate, children, className = '' 
 }
 
 export function ArchivePrimaryNavigation({ section, onNavigate, className = '' }) {
-  return <nav className={`archive-primary-nav ${className}`} aria-label="주요 페이지">{primary.map(([key, Icon]) => <NavigationItem key={key} section={key} active={section === key || ['encore', 'admin'].includes(section) && key === 'shop'} onNavigate={onNavigate} className="archive-primary-item"><Icon size={18} aria-hidden="true" /><span>{titles[key]}</span></NavigationItem>)}</nav>
+  return <nav className={`archive-primary-nav ${className}`} aria-label="주요 페이지">{primary.map(([key, Icon]) => <NavigationItem key={key} section={key} active={section === key || section === 'encore' && key === 'shop'} onNavigate={onNavigate} className="archive-primary-item"><Icon size={18} aria-hidden="true" /><span>{titles[key]}</span></NavigationItem>)}</nav>
 }
 
 function ArchiveAccount({ onNavigate }) {
@@ -126,6 +126,15 @@ export function ArchiveNavigation({ context, section: override, inactive = false
     </>}</dialog>
   </>
 
+}
+
+export function AdminToolsLayout({ children }) {
+  const { authLoaded, adminLoaded, user, isAdmin } = useStore()
+  const { pathname } = useLocation()
+  const tabs = authLoaded && adminLoaded && user && isAdmin && <nav className="archive-shop-tabs" aria-label="관리자 도구 메뉴">
+    {ADMIN_TOOLS.map(({ section, path, label }) => <NavigationItem key={section} section={section} active={pathname.replace(/\/$/, '') === path}>{label}</NavigationItem>)}
+  </nav>
+  return <ArchivePageLayout section="admin" headerTools={tabs}>{children}</ArchivePageLayout>
 }
 
 export function ArchivePageLayout({ children, context, section = 'shop', className = '', headerTools, inactive = false, onLogin }) {

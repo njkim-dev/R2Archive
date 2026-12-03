@@ -1,20 +1,11 @@
 import { useEffect, useMemo, useState } from 'react'
 import useStore from '../store/useStore'
 import { getAnalyticsSummary } from '../api/client'
-import { useMobile } from '../hooks/useMobile'
-import { ArchiveSidebar } from '../components/ArchiveNavigation'
 
 const nf = new Intl.NumberFormat('ko-KR')
 
 function fmt(n) {
   return n === null ? '—' : nf.format(Number(n || 0))
-}
-
-function AnalyticsSidebar() {
-  return (
-    <ArchiveSidebar>
-    </ArchiveSidebar>
-  )
 }
 
 function Stat({ label, value, sub }) {
@@ -94,7 +85,7 @@ function AnalyticsContent({ data, days, setDays, loading, error }) {
   })), [data])
 
   return (
-    <main className="main ana-main" aria-busy={loading}>
+    <main className="ana-main" aria-busy={loading}>
       <div className="ana-head">
         <div>
           <div className="ana-eyebrow">ADMIN</div>
@@ -156,15 +147,14 @@ function AnalyticsContent({ data, days, setDays, loading, error }) {
 }
 
 export default function AnalyticsPage() {
-  const isMobile = useMobile()
-  const { authLoaded, user, isAdmin, openLogin } = useStore()
+  const { authLoaded, adminLoaded, user, isAdmin, openLogin } = useStore()
   const [days, setDays] = useState(30)
   const [data, setData] = useState(null)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState(null)
 
   useEffect(() => {
-    if (!authLoaded || !isAdmin) return
+    if (!authLoaded || !adminLoaded || !user || !isAdmin) return
     let cancelled = false
     setLoading(true)
     setError(null)
@@ -173,9 +163,9 @@ export default function AnalyticsPage() {
       .catch(err => { if (!cancelled) setError(err?.response?.data?.detail || err?.message || '불러오기 실패') })
       .finally(() => { if (!cancelled) setLoading(false) })
     return () => { cancelled = true }
-  }, [authLoaded, isAdmin, days])
+  }, [authLoaded, adminLoaded, user, isAdmin, days])
 
-  const blocked = !authLoaded
+  const blocked = !authLoaded || (user && !adminLoaded)
     ? '불러오는 중...'
     : !user
       ? '로그인이 필요합니다'
@@ -185,32 +175,15 @@ export default function AnalyticsPage() {
 
   if (blocked) {
     return (
-      <div className={isMobile ? 'app-mobile' : 'app'}>
-        {!isMobile && <AnalyticsSidebar />}
-        <main className="main ana-main">
-          <div className="grp-empty pcat-empty-list">
-            <div className="grp-empty-icon">!</div>
-            <h3>{blocked}</h3>
-            {!user && authLoaded && <button className="gd-btn primary" onClick={openLogin}>로그인</button>}
-          </div>
-        </main>
-      </div>
+      <main className="ana-main">
+        <div className="grp-empty pcat-empty-list">
+          <div className="grp-empty-icon">!</div>
+          <h3>{blocked}</h3>
+          {!user && authLoaded && <button className="gd-btn primary" onClick={openLogin}>로그인</button>}
+        </div>
+      </main>
     )
   }
 
-  if (isMobile) {
-    return (
-      <div className="app-mobile">
-
-        <AnalyticsContent data={data} days={days} setDays={setDays} loading={loading} error={error} />
-      </div>
-    )
-  }
-
-  return (
-    <div className="app">
-      <AnalyticsSidebar />
-      <AnalyticsContent data={data} days={days} setDays={setDays} loading={loading} error={error} />
-    </div>
-  )
+  return <AnalyticsContent data={data} days={days} setDays={setDays} loading={loading} error={error} />
 }

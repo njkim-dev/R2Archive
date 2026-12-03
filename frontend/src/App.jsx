@@ -18,7 +18,8 @@ import PageMetadata from './components/PageMetadata'
 import './styles/archive-backdrop.css'
 import './styles/archive-navigation.css'
 import './styles/music-navigation.css'
-import { ArchiveNavigation, ArchivePageLayout } from './components/ArchiveNavigation'
+import { AdminToolsLayout, ArchiveNavigation, ArchivePageLayout } from './components/ArchiveNavigation'
+import { archiveSection } from './utils/archiveNavigation'
 import CreatePersonalCategoryModal, { takePendingCategoryCreate } from './components/CreatePersonalCategoryModal'
 import SecurityNotice, { shouldOpenSecurityNotice } from './components/SecurityNotice'
 
@@ -96,7 +97,7 @@ export default function App() {
   const xyxMode = isXyxMode()
   const portalHost = window.location.hostname === 'r2archive.com'&&!ARCHIVE_BASE
   const navigationVisible = !appLocation.pathname.startsWith('/short/')
-  const standaloneNavigation = /^\/(shop|myhome|game-repair)(\/|$)/.test(appLocation.pathname)
+  const standaloneNavigation = ['shop', 'encore', 'admin', 'home', 'repair'].includes(archiveSection(appLocation.pathname))
 
   useEffect(() => { refreshUser() }, [])  // eslint-disable-line
 
@@ -149,7 +150,7 @@ export default function App() {
   }, [songs])
 
   useEffect(() => {
-    if (portalHost || appLocation.pathname.startsWith('/shop') || appLocation.pathname.startsWith('/myhome') || appLocation.pathname.startsWith('/short/') || appLocation.pathname === '/updates' || appLocation.pathname.startsWith('/game-repair')) return
+    if (portalHost || standaloneNavigation || appLocation.pathname.startsWith('/short/') || appLocation.pathname === '/updates') return
     let cancelled = false
     loadCatalog().then(success => {
       if (!success || cancelled) return
@@ -163,7 +164,7 @@ export default function App() {
       }
     })
     return () => { cancelled = true }
-  }, [loadCatalog, restoreListState, appLocation.pathname])
+  }, [loadCatalog, restoreListState, appLocation.pathname, standaloneNavigation, portalHost])
 
   return (
     <>
@@ -179,7 +180,7 @@ export default function App() {
           <Route path="/" element={portalHost ? <ArchiveHomePage onOpenSecurityNotice={() => setSecurityNoticeMode('all')} /> : <SongsPage />} />
           {!xyxMode && <Route path="/shop" element={<ShopPage />} />}
           {!xyxMode && <Route path="/shop/encore" element={<ShopEncorePage />} />}
-          {!xyxMode && <Route path="/shop/admin" element={<ArchivePageLayout section="admin"><ShopAdminPage /></ArchivePageLayout>} />}
+          {!xyxMode && <Route path="/shop/admin" element={<AdminToolsLayout><ShopAdminPage /></AdminToolsLayout>} />}
           <Route path="/short/:code" element={<ShortLinkPage />} />
           <Route path="/myhome" element={<MyHomePage/>}/>
           <Route path="/myhome/characters/all" element={<ShopPage allCharacters/>}/>
@@ -200,8 +201,8 @@ export default function App() {
           {!xyxMode && <Route path="/feedback" element={<FeedbackPage />} />}
           {!xyxMode && <Route path="/updates" element={<UpdateHistoryPage />} />}
           {!xyxMode && <Route path="/game-repair" element={<ArchivePageLayout section="repair"><GameRepairPage /></ArchivePageLayout>} />}
-          <Route path="/game-repair/admin" element={<ArchivePageLayout section="repair"><RepairAdminPage /></ArchivePageLayout>} />
-          <Route path="/analytics" element={<AnalyticsPage />} />
+          <Route path="/game-repair/admin" element={<AdminToolsLayout><RepairAdminPage /></AdminToolsLayout>} />
+          <Route path="/analytics" element={<AdminToolsLayout><AnalyticsPage /></AdminToolsLayout>} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </Suspense>
