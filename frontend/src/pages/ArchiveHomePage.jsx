@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import { ArrowUpRight, ChevronRight, House, Music2, Shirt, Wrench } from 'lucide-react'
 import useStore from '../store/useStore'
 import { staticUrl } from '../utils/helpers'
+import { isEncoreOpen } from '../utils/encoreEvent'
 import encore from '../data/encore-shop.json'
 import lobby from '../assets/archive-home/lobby.webp'
 import blackDress from '../assets/archive-home/black-dress.webp'
@@ -10,7 +11,7 @@ import '../styles/archive-home.css'
 
 const actions = [
   [Music2, '음악 둘러보기', '한국 · 중국 · 과거 피망곡', '/music/'],
-  [Shirt, '의상 입어보기', '아이템과 앙코르 의상', '/shop'],
+  [Shirt, '의상 입어보기', '상점 아이템 미리보기', '/shop'],
   [House, '내 옷장 열기', '내가 담아 둔 의상', '/myhome'],
   [Wrench, '게임 복구하기', '실행 오류와 곡 튕김', '/game-repair'],
 ]
@@ -52,6 +53,7 @@ function EncoreFeature() {
 export default function ArchiveHomePage({ onOpenSecurityNotice }) {
   const { user, authLoaded, openLogin } = useStore()
   const navigate = useNavigate()
+  const encoreOpen = isEncoreOpen()
   return <main className="archive-portal"><div className="portal-wrap">
     <header className="masthead"><img src={lobby} alt="" fetchPriority="high" /><h1>알투비트<br /><span>아카이브</span></h1></header>
     <nav className="services" aria-label="아카이브 바로가기">{actions.map(([Icon, title, note, path]) => {
@@ -59,7 +61,7 @@ export default function ArchiveHomePage({ onOpenSecurityNotice }) {
       if (path === '/myhome') return <button key={path} className="myhome-service" disabled={!authLoaded} onClick={() => user ? navigate(path) : openLogin(path)}>{content}</button>
       return path === '/music/' ? <a key={path} href={path}>{content}</a> : <Link key={path} to={path}>{content}</Link>
     })}</nav>
-    <div className="portal-discover"><RecentSongs /><EncoreFeature /></div>
+    <div className="portal-discover"><RecentSongs />{encoreOpen && <EncoreFeature />}</div>
     <footer><span>R2 ARCHIVE</span><a href="https://vfunkr.valofe.com/library/r2beat-ko" target="_blank" rel="noopener noreferrer">공식 홈페이지 ↗</a><button type="button" onClick={onOpenSecurityNotice}>보안 안내</button></footer>
   </div></main>
 }

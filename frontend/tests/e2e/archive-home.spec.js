@@ -26,6 +26,7 @@ async function portalRoute(page, baseURL, gate) {
 for (const portrait of [false, true]) {
   test(`portal layout stays stable while artwork loads, portrait=${portrait}`, async ({ page, baseURL }) => {
     if (portrait) await page.setViewportSize({ width: 390, height: 844 })
+    await page.clock.setFixedTime(new Date('2026-11-26T12:00:00+09:00'))
     let release
     const gate = new Promise(resolve => { release = resolve })
     await portalRoute(page, baseURL, gate)
@@ -76,6 +77,7 @@ for (const [path, width, brand] of [
 
 test('the home Encore card opens the sales list directly and Back returns home', async ({ page, baseURL }) => {
   if (page.viewportSize().width <= 800) await page.setViewportSize({ width: 390, height: 900 })
+  await page.clock.setFixedTime(new Date('2026-11-26T12:00:00+09:00'))
   await setup(page, { loggedIn: false, admin: false })
   await page.route('https://r2archive.com/**', async route => {
     const url = new URL(route.request().url())
@@ -91,7 +93,43 @@ test('the home Encore card opens the sales list directly and Back returns home',
   await expect(feature).toBeVisible()
 })
 
+for (const width of [1440, 390]) test(`closed Encore is hidden from navigation and old links show the closure at ${width}px`, async ({ page, baseURL }) => {
+  await page.setViewportSize({ width, height: 900 })
+  await page.clock.setFixedTime(new Date('2026-12-03T00:00:00+09:00'))
+  let release
+  const gate = new Promise(resolve => { release = resolve })
+  await portalRoute(page, baseURL, gate)
+  await page.goto('https://r2archive.com/', { waitUntil: 'domcontentloaded' })
+  await expect(page.locator('.portal-albums')).toHaveAttribute('aria-busy', 'true')
+  await expect(page.locator('a[href="/shop/encore"]')).toHaveCount(0)
+  const layout = await watchLayout(page, ['.archive-portal .services', '.portal-albums', '.archive-portal footer'])
+  try {
+    await layout.expectStable()
+    release()
+    await expect(page.getByRole('link', { name: /신곡 1/ })).toBeVisible()
+    await layout.expectStable()
+  } finally {
+    release()
+    await layout.stop()
+  }
+  await page.getByRole('link', { name: /의상 입어보기/ }).click()
+  await expect(page.getByRole('heading', { name: '아이템 상점' })).toBeVisible()
+  await expect(page.locator('a[href="/shop/encore"]')).toHaveCount(0)
+
+  const saleRequests = []
+  page.on('request', request => {
+    if (/\/encore-shop(?:-[\w-]+)?\.json/.test(new URL(request.url()).pathname)) saleRequests.push(request.url())
+  })
+  await page.goto('https://r2archive.com/shop/encore/')
+  await expect(page.getByText('앙코르 상점 이벤트가 종료되었습니다.')).toBeVisible()
+  await expect(page.locator('.encore-offer')).toHaveCount(0)
+  expect(saleRequests).toEqual([])
+  await page.getByRole('link', { name: '일반 상점으로 이동' }).click()
+  await expect(page).toHaveURL('https://r2archive.com/shop')
+})
+
 test('recent songs preserve the home layout when the service is unavailable', async ({ page, baseURL }) => {
+  await page.clock.setFixedTime(new Date('2026-11-26T12:00:00+09:00'))
   let release
   const gate = new Promise(resolve => { release = resolve })
   await portalRoute(page, baseURL)

@@ -5,6 +5,9 @@ import { coupleFixture, coupleRing } from './coupleFixtures.js'
 import { waitForFrames, watchLayout } from './layout.js'
 
 const round = JSON.parse(readFileSync(new URL('../../src/data/encore-shop.json', import.meta.url), 'utf8'))
+test.beforeEach(async ({ page }) => {
+  await page.clock.setFixedTime(new Date('2026-11-26T12:00:00+09:00'))
+})
 const showcase = round.offers[0]
 const restored = new Set(['20520532', '30320532', '10420533', '10310508', '920532'])
 const sourceItem = id => round.offers.flatMap(offer => offer.items).find(item => item.id === id)

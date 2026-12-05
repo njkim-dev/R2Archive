@@ -9,6 +9,7 @@ import { ARCHIVE_BASE, SERVER_MODE } from '../utils/serverMode'
 import { makeSearchRestoreState, saveCurrentListState, withRestoreListParam } from '../utils/listState'
 import { lockShopScroll } from './shop/shopModalScroll'
 import { rememberShopReturn } from '../utils/shopUrl'
+import { isEncoreOpen } from '../utils/encoreEvent'
 
 const ArchiveLoginContext = createContext(null)
 
@@ -138,5 +139,5 @@ export function AdminToolsLayout({ children }) {
 }
 
 export function ArchivePageLayout({ children, context, section = 'shop', className = '', headerTools, inactive = false, onLogin }) {
-  return <ArchiveLoginContext.Provider value={onLogin}><div className={`archive-page-layout ${className}`}><ArchiveSidebar inactive={inactive}>{context}</ArchiveSidebar><ArchiveNavigation section={section} context={context} inactive={inactive} /><div className="archive-page-content"><header className="archive-page-topbar shop-header" aria-hidden={inactive || undefined} inert={inactive ? '' : undefined}><div className="archive-breadcrumb"><a href={ARCHIVE_HOME_URL}>R2 ARCHIVE</a><ChevronRight size={14} /><span>{titles[section]}</span></div>{['shop', 'encore'].includes(section) && <nav className="archive-shop-tabs" aria-label="상점 종류"><NavigationItem section="shop" active={section === 'shop'}>아이템</NavigationItem><NavigationItem section="encore" active={section === 'encore'}>앙코르 상점</NavigationItem></nav>}<div className="shop-header-actions">{headerTools}</div></header>{children}</div></div></ArchiveLoginContext.Provider>
+  return <ArchiveLoginContext.Provider value={onLogin}><div className={`archive-page-layout ${className}`}><ArchiveSidebar inactive={inactive}>{context}</ArchiveSidebar><ArchiveNavigation section={section} context={context} inactive={inactive} /><div className="archive-page-content"><header className="archive-page-topbar shop-header" aria-hidden={inactive || undefined} inert={inactive ? '' : undefined}><div className="archive-breadcrumb"><a href={ARCHIVE_HOME_URL}>R2 ARCHIVE</a><ChevronRight size={14} /><span>{titles[section]}</span></div>{['shop', 'encore'].includes(section) && <nav className="archive-shop-tabs" aria-label="상점 종류"><NavigationItem section="shop" active={section === 'shop'}>아이템</NavigationItem>{isEncoreOpen() && <NavigationItem section="encore" active={section === 'encore'}>앙코르 상점</NavigationItem>}</nav>}<div className="shop-header-actions">{headerTools}</div></header>{children}</div></div></ArchiveLoginContext.Provider>
 }

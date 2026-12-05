@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { Link } from 'react-router-dom'
 import { ArrowUpRight, CalendarDays, ChevronRight, Image, Search } from 'lucide-react'
 import { getShopItem, getShopMeta } from '../api/shop'
 import { ArchivePageLayout } from '../components/ArchiveNavigation'
@@ -13,6 +14,7 @@ import roundUrl from '../data/encore-shop.json?url&no-inline'
 import { useMobile } from '../hooks/useMobile'
 import useStore from '../store/useStore'
 import { startCoupleAudio } from '../utils/shopPreview'
+import { isEncoreOpen } from '../utils/encoreEvent'
 import { SLOT_LABELS } from '../utils/shopUrl'
 import { readStorageCharacter, resolveStorageCharacter, writeStorageCharacter } from '../utils/shopWardrobeSession'
 import '../styles/shop.css'
@@ -131,6 +133,20 @@ function EncorePreview({ offer, version, sex, onSex, onCouple, characterPending 
 }
 
 export default function ShopEncorePage() {
+  if (isEncoreOpen()) return <EncoreSale />
+  return <ArchivePageLayout section="encore" className="shop-app encore-app">
+    <main className="shop-main encore-main">
+      <header className="encore-title"><h1>앙코르 상점</h1></header>
+      <section className="encore-round" aria-label="판매 종료">
+        <CalendarDays size={22} aria-hidden="true" />
+        <strong>앙코르 상점 이벤트가 종료되었습니다.</strong>
+        <Link to="/shop">일반 상점으로 이동 <ChevronRight size={15} aria-hidden="true" /></Link>
+      </section>
+    </main>
+  </ArchivePageLayout>
+}
+
+function EncoreSale() {
   const mobile = useMobile(801)
   const [round, setRound] = useState(null)
   const [loadingError, setLoadingError] = useState(false)

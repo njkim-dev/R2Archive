@@ -28,6 +28,7 @@
 .archive-portal .services strong { font-size: 15px; }
 .archive-portal .services small { margin-top: 3px; color: var(--muted); font-size: 11px; word-break: keep-all; }
 .portal-discover { display: grid; grid-template-columns: minmax(0,1.63fr) minmax(0,1fr); gap: clamp(18px,3vw,34px); margin: 25px 0 32px; }
+.portal-discover > :only-child { grid-column: 1 / -1; }
 .portal-section-heading { display: flex; align-items: center; justify-content: space-between; min-height: 42px; margin-bottom: 8px; }
 .portal-section-heading h2 { margin: 0; font-size: clamp(18px,2.1vw,23px); letter-spacing: -.055em; }
 .portal-section-heading a, .portal-feature span { display: inline-flex; align-items: center; gap: 3px; min-height: 36px; font-size: 13px; }

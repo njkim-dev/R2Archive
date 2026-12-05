@@ -6,6 +6,10 @@ on:
         description: Temporary QA snapshot code
         required: false
         type: string
+      encore_closure:
+        description: Verify the Encore closure and watch frontend assets during rollout
+        default: false
+        type: boolean
 permissions:
   contents: read
 jobs:
@@ -18,15 +22,31 @@ jobs:
           node-version: "22"
           cache: npm
           cache-dependency-path: frontend/package-lock.json
+      - name: Install browser verification dependencies
+        working-directory: frontend
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+      - name: Capture existing frontend assets
+        if: ${{ inputs.encore_closure }}
+        run: node frontend/scripts/check-shop-rollout.mjs capture "$RUNNER_TEMP/shop-assets.json"
+      - name: Watch frontend assets during the rollout
+        if: ${{ inputs.encore_closure }}
+        run: node frontend/scripts/check-shop-rollout.mjs watch "$RUNNER_TEMP/shop-assets.json"
+      - name: Check Encore closure on desktop and mobile
+        if: ${{ inputs.encore_closure }}
+        working-directory: frontend
+        env:
+          PLAYWRIGHT_JSON_OUTPUT_FILE: test-results/results.json
+          LIVE_CHECK_ENCORE: '1'
+        run: npx playwright test --config=playwright.live.config.js encore-closure.spec.js --reporter=line,json
       - name: Check deployed pages and native motion assets
+        if: ${{ !inputs.encore_closure }}
         working-directory: frontend
         env:
           PLAYWRIGHT_JSON_OUTPUT_FILE: test-results/results.json
           LIVE_SHORT_CODE: ${{ inputs.short_code }}
-        run: |
-          npm ci
-          npx playwright install --with-deps chromium
-          npx playwright test --config=playwright.live.config.js --reporter=line,json
+        run: npx playwright test --config=playwright.live.config.js --reporter=line,json
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
