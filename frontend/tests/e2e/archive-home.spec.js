@@ -112,6 +112,7 @@ for (const width of [1440, 390]) test(`closed Encore is hidden from navigation a
     release()
     await layout.stop()
   }
+  await setup(page, { loggedIn: false, admin: false })
   await page.getByRole('link', { name: /의상 입어보기/ }).click()
   await expect(page.getByRole('heading', { name: '아이템 상점' })).toBeVisible()
   await expect(page.locator('a[href="/shop/encore"]')).toHaveCount(0)
