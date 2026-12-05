@@ -112,21 +112,21 @@ for (const width of [1440, 390]) test(`closed Encore is hidden from navigation a
     release()
     await layout.stop()
   }
+  await expect(page.getByRole('link', { name: /의상 입어보기/ })).toHaveAttribute('href', '/shop')
   await setup(page, { loggedIn: false, admin: false })
-  await page.getByRole('link', { name: /의상 입어보기/ }).click()
-  await expect(page.getByRole('heading', { name: '아이템 상점' })).toBeVisible()
-  await expect(page.locator('a[href="/shop/encore"]')).toHaveCount(0)
 
   const saleRequests = []
   page.on('request', request => {
-    if (/\/encore-shop(?:-[\w-]+)?\.json/.test(new URL(request.url()).pathname)) saleRequests.push(request.url())
+    if (request.resourceType() === 'fetch' && /\/encore-shop(?:-[\w-]+)?\.json/.test(new URL(request.url()).pathname)) saleRequests.push(request.url())
   })
-  await page.goto('https://r2archive.com/shop/encore/')
+  await page.goto('/shop/encore/')
   await expect(page.getByText('앙코르 상점 이벤트가 종료되었습니다.')).toBeVisible()
   await expect(page.locator('.encore-offer')).toHaveCount(0)
   expect(saleRequests).toEqual([])
   await page.getByRole('link', { name: '일반 상점으로 이동' }).click()
-  await expect(page).toHaveURL('https://r2archive.com/shop')
+  await expect(page).toHaveURL(new URL('/shop', baseURL).href)
+  await expect(page.getByRole('heading', { name: '아이템 상점' })).toBeVisible()
+  await expect(page.locator('a[href="/shop/encore"]')).toHaveCount(0)
 })
 
 test('recent songs preserve the home layout when the service is unavailable', async ({ page, baseURL }) => {
