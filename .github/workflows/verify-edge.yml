@@ -1,16 +1,54 @@
-name: Verify public HTTP2 edge
+name: Verify Chasing preview
 on:
   workflow_dispatch:
+    inputs:
+      production:
+        type: boolean
+        default: false
 permissions:
   contents: read
 jobs:
-  edge:
+  preview:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 8
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        if: ${{ !inputs.production }}
         with:
           node-version: '22'
-      - name: Check HTTP2, canonical redirects and other sites
-        run: node frontend/scripts/check-live-edge.mjs
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Test desktop and mobile preview
+        if: ${{ !inputs.production }}
+        working-directory: frontend
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+          npm run test:e2e -- song-rows.spec.js --grep 'admin can preview|ordinary members do not see' --project chromium-1440 --project chromium-768 --reporter=line
+      - name: Observe the live private-media gate and web page
+        if: ${{ inputs.production }}
+        run: |
+          python - <<'PY'
+          import urllib.request,urllib.error,re
+          hdr={'X-R2Archive-Test':'1','User-Agent':'R2Archive-preview-release-check'}
+          def get(url,extra=None):
+              try:
+                  with urllib.request.urlopen(urllib.request.Request(url,headers={**hdr,**(extra or {})}),timeout=20) as r:return r.status,r.read(),r.headers
+              except urllib.error.HTTPError as r:return r.code,r.read(),r.headers
+          base='https://music.r2archive.com'
+          for path in ('/api/admin/note-previews/8072/timeline','/api/admin/note-previews/8072/audio'):
+              code,body,h=get(base+path,{'Range':'bytes=0-15'} if path.endswith('audio') else {})
+              assert code==401,(path,code)
+              print(path,code)
+          for path in ('/api/health/live','/api/health/ready'):
+              assert get(base+path)[0]==200
+          code,body,_=get('https://r2archive.com/music/')
+          assert code==200
+          from urllib.parse import urljoin
+          scripts=re.findall(r'<script[^>]*\bsrc="([^"]+)"',body.decode('utf8'))
+          assert scripts
+          for script in scripts:
+              assert get(urljoin('https://r2archive.com/music/',script))[0]==200
+          print('Protected media, health and published entry assets verified.')
+          PY
