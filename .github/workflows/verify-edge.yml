@@ -8,6 +8,8 @@ on:
       production:
         type: boolean
         default: false
+env:
+  RELEASE_COMMIT: 446770e5a013ab48445f8341ee9264458cac8eb7
 permissions:
   contents: read
 jobs:
@@ -17,6 +19,8 @@ jobs:
     timeout-minutes: 8
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ env.RELEASE_COMMIT }}
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         if: ${{ !inputs.production }}
         with:
@@ -54,7 +58,13 @@ jobs:
           assert scripts
           for script in scripts:
               assert get(urljoin('https://r2archive.com/music/',script))[0]==200
-          print('Protected media, health and published entry assets verified.')
+          styles=re.findall(r'<link[^>]+href="(/assets/[^"]+\.css)"',body.decode('utf8'))
+          css=b''.join(get(urljoin('https://r2archive.com/',path))[1] for path in styles)
+          assert b'.song-catalog-panel:has(.note-preview)' in css and b'.practice-summary){display:none}' in css
+          assert b'208px' in css and b'.song-catalog-panel .note-preview-column' in css
+          for previous in ('/assets/index-BwkECdM7.js','/assets/index-Do7fizOc.css'):
+              assert get(urljoin('https://r2archive.com/',previous))[0]==200
+          print('Expanded preview styles, old assets, protected media, health, and new entry assets verified.')
           PY
 
   build-scan:
@@ -64,6 +74,8 @@ jobs:
       contents: read
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: ${{ env.RELEASE_COMMIT }}
 
       - uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3
       - name: Build image for scanning
@@ -71,24 +83,24 @@ jobs:
         with:
           context: .
           load: true
-          tags: ghcr.io/njkim-dev/r2archive:${{ github.sha }}
-          build-args: SECURITY_REFRESH=${{ github.sha }}
+          tags: ghcr.io/njkim-dev/r2archive:${{ env.RELEASE_COMMIT }}
+          build-args: SECURITY_REFRESH=${{ env.RELEASE_COMMIT }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
       - name: Test public SEO responses
         run: |
-          docker run -d --rm --name r2archive-seo -p 127.0.0.1:8300:3000 --entrypoint caddy ghcr.io/njkim-dev/r2archive:${{ github.sha }} run --config /etc/caddy/Caddyfile
+          docker run -d --rm --name r2archive-seo -p 127.0.0.1:8300:3000 --entrypoint caddy ghcr.io/njkim-dev/r2archive:${{ env.RELEASE_COMMIT }} run --config /etc/caddy/Caddyfile
           trap 'docker rm -f r2archive-seo' EXIT
           python frontend/scripts/check-seo-http.py http://127.0.0.1:8300
 
       - name: Test trusted proxy chain
-        run: docker run --rm --volume "$PWD/backend/tests/test_proxy_chain.py:/tmp/test_proxy_chain.py:ro" --env PYTHONPATH=/app/backend --entrypoint python ghcr.io/njkim-dev/r2archive:${{ github.sha }} /tmp/test_proxy_chain.py -v
+        run: docker run --rm --volume "$PWD/backend/tests/test_proxy_chain.py:/tmp/test_proxy_chain.py:ro" --env PYTHONPATH=/app/backend --entrypoint python ghcr.io/njkim-dev/r2archive:${{ env.RELEASE_COMMIT }} /tmp/test_proxy_chain.py -v
 
       - name: Scan image
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
-          image-ref: ghcr.io/njkim-dev/r2archive:${{ github.sha }}
+          image-ref: ghcr.io/njkim-dev/r2archive:${{ env.RELEASE_COMMIT }}
           format: table
           severity: CRITICAL,HIGH
           ignore-unfixed: true
@@ -103,6 +115,8 @@ jobs:
       packages: write
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: ${{ env.RELEASE_COMMIT }}
 
       - uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3
 
@@ -116,7 +130,7 @@ jobs:
         with:
           context: .
           push: true
-          tags: ghcr.io/njkim-dev/r2archive:${{ github.sha }}
-          build-args: SECURITY_REFRESH=${{ github.sha }}
+          tags: ghcr.io/njkim-dev/r2archive:${{ env.RELEASE_COMMIT }}
+          build-args: SECURITY_REFRESH=${{ env.RELEASE_COMMIT }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
