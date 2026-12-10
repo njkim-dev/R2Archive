@@ -196,9 +196,13 @@ async function checkAdminPreview(page, testInfo, track, hold = false) {
   if (!mobile) for (const summary of summaries) await expect(summary).toBeVisible()
 }
 
-for (const track of [song(8072, 8.5, 'Chasing', 'Kimjunseo'), song(38906, 12, 'Last feast', 'VALOFE')]) {
+for (const track of [
+  song(8072, 8.5, 'Chasing', 'Kimjunseo'),
+  song(8734, 8.5, 'Save Me', 'GLIKER, Hard Killerz, satori'),
+  song(38906, 12, 'Last feast', 'VALOFE'),
+]) {
   test(`admin can preview ${track.name} in sync with the audio clock`, async ({ page }, testInfo) => {
-    await checkAdminPreview(page, testInfo, track, track.id === 38906)
+    await checkAdminPreview(page, testInfo, track, track.id !== 8072)
   })
 }
 

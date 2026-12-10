@@ -13,7 +13,7 @@ PREVIEW_DIR = Path(os.environ.get(
     Path(__file__).resolve().parents[2] / "record_screenshots" / ".note-previews",
 ))
 PRIVATE = {"Cache-Control": "private, no-store", "Vary": "Cookie", "X-Content-Type-Options": "nosniff"}
-PREVIEW_SONG_IDS = {8072, 38906}
+PREVIEW_SONG_IDS = {8072, 8734, 38906}
 
 
 def preview_file(song_id: int, filename: str, media_type: str) -> FileResponse:

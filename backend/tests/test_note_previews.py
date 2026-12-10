@@ -22,13 +22,13 @@ class TestNotePreview(unittest.TestCase):
             (source / "timeline.json").write_text('{"notes":[[200,2]]}')
             with patch.object(note_previews, "PREVIEW_DIR", root):
                 for path in ("audio", "timeline"):
-                    self.assertEqual(client.get(f"{prefix}/{path}").status_code, 401)
-                    self.assertEqual(client.get(f"/api/admin/note-previews/38906/{path}").status_code, 401)
+                    for song_id in (8072, 8734, 38906):
+                        self.assertEqual(client.get(f"/api/admin/note-previews/{song_id}/{path}").status_code, 401)
                 with patch("auth.get_current_user_id", return_value=1), patch("auth.fetch_user") as user:
                     user.return_value = {"is_admin": False}
                     for path in ("audio", "timeline"):
-                        self.assertEqual(client.get(f"{prefix}/{path}").status_code, 403)
-                        self.assertEqual(client.get(f"/api/admin/note-previews/38906/{path}").status_code, 403)
+                        for song_id in (8072, 8734, 38906):
+                            self.assertEqual(client.get(f"/api/admin/note-previews/{song_id}/{path}").status_code, 403)
                     user.return_value = {"is_admin": True}
                     self.assertEqual(client.get(prefix + "/timeline").json()["notes"], [[200, 2]])
                     response = client.get(prefix + "/audio", headers={"Range": "bytes=3-6"})
@@ -45,4 +45,13 @@ class TestNotePreview(unittest.TestCase):
                     feast_url = "/api/admin/note-previews/38906"
                     self.assertEqual(client.get(feast_url + "/timeline").json()["notes"], [[500, 1, 1500]])
                     self.assertEqual(client.get(feast_url + "/audio", headers={"Range": "bytes=1-3"}).content, b"eas")
+                    save_me = root / "8734"
+                    save_me.mkdir()
+                    (save_me / "audio.mp3").write_bytes(b"save me")
+                    (save_me / "timeline.json").write_text('{"songId":8734,"notes":[[500,2,900]]}')
+                    save_url = "/api/admin/note-previews/8734"
+                    self.assertEqual(client.get(save_url + "/timeline").json()["songId"], 8734)
+                    self.assertEqual(client.get(save_url + "/audio", headers={"Range": "bytes=0-3"}).content, b"save")
+                    for other_difficulty in (5752, 8732):
+                        self.assertEqual(client.get(f"/api/admin/note-previews/{other_difficulty}/timeline").status_code, 404)
                     self.assertEqual(client.get("/api/admin/note-previews/1/timeline").status_code, 404)

@@ -22,7 +22,7 @@ import {
 } from './song-modal/PracticeSections'
 
 const COMBO_WARNING_TEXT = '공방에서 해당 노래 올콤하면 튕기는 버그가 있으니 주의하세요.'
-const PREVIEW_SONG_IDS = new Set([8072, 38906])
+const PREVIEW_SONG_IDS = new Set([8072, 8734, 38906])
 
 function originalBpmText(song, detail) {
   const value = detail?.real_bpm ?? song?.real_bpm
