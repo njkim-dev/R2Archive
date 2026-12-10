@@ -54,7 +54,7 @@ function NoteColumn({ audio, notes }) {
       const now = player.currentTime * 1000
       const hit = height - 30
       const horizon = 780
-      const size = Math.min(20, width * .2, hit * .044)
+      const size = Math.min(26, width * .2, hit * .044)
       if (size <= 0) return
       ctx.fillStyle = '#1d283c'
       ctx.fillRect(0, 0, width, height)
