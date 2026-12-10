@@ -88,6 +88,52 @@ async function mockCatalog(page, data = songs, {
   }
 }
 
+test('admin can preview Chasing in sync with the audio clock', async ({ page }, testInfo) => {
+  if (testInfo.project.name === 'chromium-768') await page.setViewportSize({ width: 390, height: 900 })
+  await mockCatalog(page, [song(1, 8), song(8072, 8.5, 'Chasing', 'Kimjunseo')], { isAdmin: true, sunOnly: true })
+  let release
+  const pending = new Promise(resolve => { release = resolve })
+  await page.route('**/api/admin/note-previews/8072/timeline', async route => {
+    await pending
+    await route.fulfill({ json: { notes: [[500, 0], [1000, 3], [2000, 1]] } })
+  })
+  const wav = Buffer.alloc(44 + 48000)
+  wav.write('RIFF'); wav.writeUInt32LE(wav.length - 8, 4); wav.write('WAVEfmt ', 8)
+  wav.writeUInt32LE(16, 16); wav.writeUInt16LE(1, 20); wav.writeUInt16LE(1, 22)
+  wav.writeUInt32LE(8000, 24); wav.writeUInt32LE(16000, 28); wav.writeUInt16LE(2, 32)
+  wav.writeUInt16LE(16, 34); wav.write('data', 36); wav.writeUInt32LE(48000, 40)
+  await page.route('**/api/admin/note-previews/8072/audio', route => route.fulfill({ contentType: 'audio/wav', body: wav }))
+  await page.locator('[data-song-id="8072"]').press('Enter')
+  await page.getByRole('button', { name: '노트 미리보기', exact: true }).or(page.getByRole('tab', { name: '노트 미리보기' })).click()
+  const preview = page.getByRole('region', { name: 'Chasing 8.5 노트 미리보기' })
+  await expect(preview.getByRole('status').filter({ hasText: '불러오는 중' })).toBeVisible()
+  const watch = await watchLayout(page, ['.note-preview-lanes', '.note-preview-controls'])
+  release()
+  await expect(preview).toContainText('3개 노트')
+  await expect(preview.getByRole('slider')).toBeEnabled()
+  await watch.expectStable()
+  await watch.stop()
+  const audio = preview.locator('audio')
+  await preview.getByRole('button', { name: '0.1배 빠르게' }).click()
+  await expect(audio).toHaveJSProperty('playbackRate', 1.1)
+  await preview.getByRole('button', { name: '재생', exact: true }).click()
+  await expect.poll(() => audio.evaluate(el => el.currentTime)).toBeGreaterThan(0)
+  await preview.getByRole('button', { name: '일시정지' }).click()
+  await preview.getByRole('slider').press('Home')
+  await preview.getByRole('slider').press('ArrowRight')
+  await expect.poll(() => audio.evaluate(el => el.currentTime)).toBeCloseTo(0.01, 2)
+  await preview.getByRole('button', { name: '0.1배 느리게' }).click()
+  await preview.getByRole('button', { name: '0.1배 느리게' }).click()
+  await expect(audio).toHaveJSProperty('playbackRate', 0.9)
+})
+
+test('ordinary members do not see the Chasing preview', async ({ page }) => {
+  await mockCatalog(page, [song(1, 8), song(8072, 8.5, 'Chasing', 'Kimjunseo')], { sunOnly: true })
+  await page.locator('[data-song-id="8072"]').press('Enter')
+  await expect(page.getByLabel('Chasing 곡 상세', { exact: true })).toBeVisible()
+  await expect(page.getByText('노트 미리보기', { exact: true })).toHaveCount(0)
+})
+
 test('catalog search shows its scope and offers recovery without moving the toolbar', async ({ page }, testInfo) => {
   const mobile = testInfo.project.name === 'chromium-768'
   if (mobile) await page.setViewportSize({ width: 390, height: 900 })

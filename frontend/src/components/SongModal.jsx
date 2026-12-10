@@ -9,6 +9,7 @@ import PersonalCategoryPicker from './PersonalCategoryPicker'
 import { isXyxMode, SERVER_LINKS } from '../utils/serverMode'
 import { songCatalogUrl } from '../utils/catalogUrl'
 import BpmTimelineSection, { BpmTimelineTable } from './song-modal/BpmTimeline'
+import NotePreview from './song-modal/NotePreview'
 import PerceivedSection from './song-modal/PerceivedSection'
 import RecordsTab from './song-modal/RecordsTab'
 import CommentsTab from './song-modal/CommentsTab'
@@ -48,7 +49,7 @@ function MobileBpmTimeline({ timeline }) {
   )
 }
 
-function MobileDetail({ song, detail, onClose, difficultyVariants = [], onDifficultySelect }) {
+function MobileDetail({ song, detail, onClose, difficultyVariants = [], onDifficultySelect, canPreview }) {
   const [tab, setTab] = useState('overview')
   const [scrolled, setScrolled] = useState(false)
   const [perceivedStats, setPerceivedStats] = useState(null)
@@ -272,6 +273,7 @@ function MobileDetail({ song, detail, onClose, difficultyVariants = [], onDiffic
       <div className="mob-tabs">
         {[
           { key: 'overview', label: '개요' },
+          ...(canPreview ? [{ key: 'note-preview', label: '노트 미리보기' }] : []),
           { key: 'records',  label: '플레이 영상' },
           ...(!xyxMode ? [
             { key: 'practice-new', label: '연습구간 등록' },
@@ -290,6 +292,7 @@ function MobileDetail({ song, detail, onClose, difficultyVariants = [], onDiffic
       </div>
 
       <div className="mob-tab-body">
+        {canPreview && tab === 'note-preview' && <NotePreview />}
         {tab === 'overview' && (
           <>
             {detail?.is_change && detail?.bpm_timeline?.length > 0 && (
@@ -370,7 +373,8 @@ export default function SongModal() {
   const isMobile = useMobile(xyxMode ? 1100 : 768)
   const navigate = useNavigate()
   // 모달은 라우트 밖에 있어 곡 난이도 기반 data-cat을 직접 지정한다.
-  const { modalOpen, modalSong, closeModal, openModal, openFeedback, user, favorites, toggleFavorite, songs } = useStore()
+  const { modalOpen, modalSong, closeModal, openModal, openFeedback, user, favorites, toggleFavorite, songs, isAdmin, adminLoaded } = useStore()
+  const canPreview = modalOpen && !xyxMode && modalSong?.id === 8072 && user && adminLoaded && isAdmin
   const [tab, setTab] = useState('overview')
   const [detail, setDetail] = useState(null)
   const [moreOpen, setMoreOpen] = useState(false)
@@ -520,6 +524,7 @@ export default function SongModal() {
           onClose={handleMobileClose}
           difficultyVariants={difficultyVariants}
           onDifficultySelect={handleDifficultySelect}
+          canPreview={canPreview}
         />
       </div>
     )
@@ -753,6 +758,7 @@ export default function SongModal() {
           <div className="m-tabs" role="tablist" aria-label="곡 상세 정보">
           {[
             { key: 'overview', label: '개요' },
+            ...(canPreview ? [{ key: 'note-preview', label: '노트 미리보기' }] : []),
             { key: 'records',  label: '플레이 영상' },
             ...(!xyxMode ? [
               { key: 'practice-new', label: '연습구간 등록' },
@@ -773,6 +779,7 @@ export default function SongModal() {
         </div>
 
         <div className="m-body" role="tabpanel">
+          {canPreview && tab === 'note-preview' && <NotePreview />}
           {tab === 'overview' && (
             <>
               {detail && detail.is_change && <BpmTimelineSection timeline={detail.bpm_timeline} songTime={detail.time} />}

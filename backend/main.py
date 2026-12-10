@@ -15,6 +15,7 @@ from database import check_database, close_pool, init_pool
 from rate_limit import limiter
 from security_middleware import BrowserCSRFMiddleware
 from routers import game_repair
+from routers import note_previews
 from routers import shop
 from routers import shop_image_search
 from routers import shop_image_history
@@ -82,6 +83,7 @@ app.add_middleware(TrustedHostMiddleware, allowed_hosts=TRUSTED_HOSTS)
 app.add_middleware(BrowserCSRFMiddleware)
 
 app.include_router(songs.router)
+app.include_router(note_previews.router)
 app.include_router(comments.router)
 app.include_router(perceived.router)
 app.include_router(feedback.router)
