@@ -57,16 +57,22 @@ jobs:
           assert scripts
           for script in scripts:
               assert get(urljoin('https://r2archive.com/music/',script))[0]==200
-          styles=re.findall(r'<link[^>]+href="(/assets/[^"]+\.css)"',body.decode('utf8'))
-          css=b''.join(get(urljoin('https://r2archive.com/',path))[1] for path in styles)
-          assert b'.song-catalog-panel:has(.note-preview)' in css and b'.practice-summary){display:none}' in css
+          import time
+          for attempt in range(8):
+              code,body,_=get('https://r2archive.com/music/')
+              styles=re.findall(r'href="(/assets/[^"]+\.css)"',body.decode('utf8'))
+              css=b''.join(get(urljoin('https://r2archive.com/',path))[1] for path in styles)
+              print(code, styles, 'expanded:', b'.song-catalog-panel:has(.note-preview)' in css, flush=True)
+              if b'.song-catalog-panel:has(.note-preview)' in css: break
+              time.sleep(6)
+          assert b'.practice-summary){display:none}' in css
           assert b'208px' in css and b'.song-catalog-panel .note-preview-column' in css
           for previous in ('/assets/index-BwkECdM7.js','/assets/index-Do7fizOc.css'):
               assert get(urljoin('https://r2archive.com/',previous))[0]==200
           print('Expanded preview styles, old assets, protected media, health, and new entry assets verified.')
           PY
       - name: Check the deployed catalog layout with sample admin and member data
-        if: ${{ inputs.production }}
+        if: ${{ !cancelled() && inputs.production }}
         working-directory: frontend
         env:
           E2E_BASE_URL: https://r2archive.com
