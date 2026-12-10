@@ -2,6 +2,9 @@ name: Verify Chasing preview
 on:
   workflow_dispatch:
     inputs:
+      expedite:
+        type: boolean
+        default: false
       production:
         type: boolean
         default: false
@@ -9,6 +12,7 @@ permissions:
   contents: read
 jobs:
   preview:
+    if: ${{ !inputs.expedite }}
     runs-on: ubuntu-latest
     timeout-minutes: 8
     steps:
@@ -52,3 +56,67 @@ jobs:
               assert get(urljoin('https://r2archive.com/music/',script))[0]==200
           print('Protected media, health and published entry assets verified.')
           PY
+
+  build-scan:
+    if: ${{ inputs.expedite }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3
+      - name: Build image for scanning
+        uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6
+        with:
+          context: .
+          load: true
+          tags: ghcr.io/njkim-dev/r2archive:${{ github.sha }}
+          build-args: SECURITY_REFRESH=${{ github.sha }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Test public SEO responses
+        run: |
+          docker run -d --rm --name r2archive-seo -p 127.0.0.1:8300:3000 --entrypoint caddy ghcr.io/njkim-dev/r2archive:${{ github.sha }} run --config /etc/caddy/Caddyfile
+          trap 'docker rm -f r2archive-seo' EXIT
+          python frontend/scripts/check-seo-http.py http://127.0.0.1:8300
+
+      - name: Test trusted proxy chain
+        run: docker run --rm --volume "$PWD/backend/tests/test_proxy_chain.py:/tmp/test_proxy_chain.py:ro" --env PYTHONPATH=/app/backend --entrypoint python ghcr.io/njkim-dev/r2archive:${{ github.sha }} /tmp/test_proxy_chain.py -v
+
+      - name: Scan image
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          image-ref: ghcr.io/njkim-dev/r2archive:${{ github.sha }}
+          format: table
+          severity: CRITICAL,HIGH
+          ignore-unfixed: true
+          exit-code: "1"
+
+  push:
+    needs: build-scan
+    if: ${{ always() && needs.build-scan.result == 'success' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3
+
+      - uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9 # v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Push immutable image
+        uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6
+        with:
+          context: .
+          push: true
+          tags: ghcr.io/njkim-dev/r2archive:${{ github.sha }}
+          build-args: SECURITY_REFRESH=${{ github.sha }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
