@@ -5,10 +5,10 @@ const ENDPOINT = '/api/admin/note-previews/8072'
 const COLORS = ['#62d9df', '#ffb76f', '#acafff', '#ee9ee3']
 const ROTATIONS = [-Math.PI / 2, Math.PI, 0, Math.PI / 2]
 
-function paintArrow(ctx, x, y, lane, size, target = false) {
+function paintArrow(ctx, x, y, direction, size) {
   ctx.save()
   ctx.translate(x, y)
-  ctx.rotate(ROTATIONS[lane])
+  ctx.rotate(ROTATIONS[direction])
   ctx.scale(size, size)
   ctx.beginPath()
   ctx.moveTo(0, -1)
@@ -20,10 +20,10 @@ function paintArrow(ctx, x, y, lane, size, target = false) {
   ctx.lineTo(-.96, -.05)
   ctx.closePath()
   ctx.lineJoin = 'round'
-  ctx.fillStyle = target ? '#1a2336' : COLORS[lane]
+  ctx.fillStyle = COLORS[direction]
   ctx.fill()
-  ctx.strokeStyle = target ? '#9aa9c3' : '#101724'
-  ctx.lineWidth = 1.5 / size
+  ctx.strokeStyle = '#101724'
+  ctx.lineWidth = 2 / size
   ctx.stroke()
   ctx.restore()
 }
@@ -39,7 +39,7 @@ function firstAt(notes, ms) {
   return left
 }
 
-function NoteLanes({ audio, notes }) {
+function NoteColumn({ audio, notes }) {
   const canvas = useRef(null)
   useEffect(() => {
     const node = canvas.current
@@ -52,31 +52,21 @@ function NoteLanes({ audio, notes }) {
     function paint() {
       cancelAnimationFrame(frame)
       const now = player.currentTime * 1000
-      const hit = height - 28
-      const horizon = 900
-      const laneWidth = Math.min(width / 4, 100)
-      const left = (width - laneWidth * 4) / 2
-      const size = Math.min(15, laneWidth * .25, hit * .046)
+      const hit = height - 30
+      const horizon = 780
+      const size = Math.min(20, width * .2, hit * .044)
       if (size <= 0) return
-      ctx.fillStyle = '#151c2b'
+      ctx.fillStyle = '#1d283c'
       ctx.fillRect(0, 0, width, height)
-      for (let lane = 0; lane < 4; lane++) {
-        ctx.fillStyle = lane % 2 ? '#1d283c' : '#192336'
-        ctx.fillRect(left + lane * laneWidth, 0, laneWidth - 1, height)
-      }
       ctx.fillStyle = '#a2afc6'
-      ctx.fillRect(left, hit - 1, laneWidth * 4, 2)
-      for (let lane = 0; lane < 4; lane++) {
-        paintArrow(ctx, left + (lane + .5) * laneWidth, hit, lane, size, true)
-      }
+      ctx.fillRect(0, hit - 1, width, 2)
       for (let i = firstAt(notes, now - 75); i < notes.length; i++) {
-        const [at, lane] = notes[i]
+        const [at, direction] = notes[i]
         const delta = at - now
         if (delta > horizon) break
-        const x = left + (lane + .5) * laneWidth
-        const y = hit - Math.max(0, delta) / horizon * (hit + size)
+        const y = hit - delta / horizon * (hit + size)
         ctx.globalAlpha = delta < 0 ? 1 + delta / 75 : 1
-        paintArrow(ctx, x, y, lane, size)
+        paintArrow(ctx, width / 2, y, direction, size)
       }
       ctx.globalAlpha = 1
       if (!player.paused && !player.ended) frame = requestAnimationFrame(paint)
@@ -101,7 +91,7 @@ function NoteLanes({ audio, notes }) {
       cancelAnimationFrame(frame)
     }
   }, [audio, notes])
-  return <canvas ref={canvas} className="note-preview-lanes" role="img" aria-label="왼쪽, 아래, 위, 오른쪽 화살표가 위에서 하단 판정선으로 내려오는 노트 미리보기" />
+  return <canvas ref={canvas} className="note-preview-column" role="img" aria-label="네 방향 화살표가 가운데 한 줄로 위에서 하단 판정선까지 내려오는 노트 미리보기" />
 }
 
 const clock = value => `${Math.floor(value / 60)}:${String(Math.floor(value % 60)).padStart(2, '0')}`
@@ -165,7 +155,7 @@ export default function NotePreview() {
         onTimeUpdate={e => setTime(e.currentTarget.currentTime)}
         onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)} onEnded={() => setPlaying(false)}
         onError={() => { if (audio.current?.getAttribute('src')) setError('음원을 불러오지 못했습니다.') }} />
-      <NoteLanes audio={audio} notes={notes} />
+      <NoteColumn audio={audio} notes={notes} />
       <div className="note-preview-controls">
         <button type="button" disabled={!notes.length || !!error} onClick={toggle}>{playing ? '일시정지' : '재생'}</button>
         <span className="note-preview-time">{clock(time)} / {clock(duration)}</span>
