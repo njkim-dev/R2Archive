@@ -9,7 +9,7 @@ on:
         type: boolean
         default: false
 env:
-  RELEASE_COMMIT: ac39273b631b50f4fc126c30de78d869317c5066
+  RELEASE_COMMIT: c93e3ded77e9d20a5e37a99823c5f45910e48ac6
 permissions:
   contents: read
 jobs:
@@ -44,7 +44,7 @@ jobs:
                   with urllib.request.urlopen(urllib.request.Request(url,headers={**hdr,**(extra or {})}),timeout=20) as r:return r.status,r.read(),r.headers
               except urllib.error.HTTPError as r:return r.code,r.read(),r.headers
           base='https://music.r2archive.com'
-          for path in [f'/api/admin/note-previews/{song}/{media}' for song in (38906,8072) for media in ('audio','timeline')]:
+          for path in [f'/api/admin/note-previews/{song}/{media}' for song in (8734,38906,8072) for media in ('audio','timeline')]:
               code,body,h=get(base+path,{'Range':'bytes=0-15'} if path.endswith('audio') else {})
               assert code==401,(path,code)
               print(path,code)
@@ -67,7 +67,7 @@ jobs:
               time.sleep(6)
           assert b'.practice-summary){display:none}' in css
           assert b'208px' in css and b'.song-catalog-panel .note-preview-column' in css
-          for previous in ('/assets/index-Cy8emHbS.js','/assets/index-BAMsPBMQ.css'):
+          for previous in ('/assets/index-C9TWmunJ.js', '/assets/index-BAMsPBMQ.css'):
               assert get(urljoin('https://r2archive.com/',previous))[0]==200
           print('Expanded preview styles, old assets, protected media, health, and new entry assets verified.')
           PY
