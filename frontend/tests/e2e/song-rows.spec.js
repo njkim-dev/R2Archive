@@ -95,7 +95,7 @@ test('admin can preview Chasing in sync with the audio clock', async ({ page }, 
   const pending = new Promise(resolve => { release = resolve })
   await page.route('**/api/admin/note-previews/8072/timeline', async route => {
     await pending
-    await route.fulfill({ json: { notes: [[500, 0], [1000, 3], [2000, 1]] } })
+    await route.fulfill({ json: { notes: [[500, 0], [630, 3], [760, 1], [890, 2]] } })
   })
   const wav = Buffer.alloc(44 + 48000)
   wav.write('RIFF'); wav.writeUInt32LE(wav.length - 8, 4); wav.write('WAVEfmt ', 8)
@@ -115,33 +115,42 @@ test('admin can preview Chasing in sync with the audio clock', async ({ page }, 
   await page.getByRole('button', { name: '노트 미리보기', exact: true }).or(page.getByRole('tab', { name: '노트 미리보기' })).click()
   const preview = page.getByRole('region', { name: 'Chasing 8.5 노트 미리보기' })
   await expect(preview.getByRole('status').filter({ hasText: '불러오는 중' })).toBeVisible()
-  const watch = await watchLayout(page, ['.note-preview-lanes', '.note-preview-controls'])
+  const watch = await watchLayout(page, ['.note-preview-column', '.note-preview-controls'])
   release()
-  await expect(preview).toContainText('3개 노트')
+  await expect(preview).toContainText('4개 노트')
   await expect(preview.getByRole('slider')).toBeEnabled()
   await watch.expectStable()
   await watch.stop()
   const audio = preview.locator('audio')
-  const lanes = preview.getByRole('img', { name: /위에서 하단 판정선/ })
-  const leftNote = () => lanes.evaluate(canvas => {
+  const column = preview.getByRole('img', { name: /가운데 한 줄/ })
+  const arrowCenters = () => column.evaluate(canvas => {
     const { width, height } = canvas
     const { data } = canvas.getContext('2d').getImageData(0, 0, width, height)
-    let x = 0, y = 0, count = 0
+    const colors = [0x62d9df, 0xee9ee3, 0xffb76f, 0xacafff]
+    const bounds = colors.map(() => ({ left: width, right: -1, top: height, bottom: -1 }))
     for (let offset = 0; offset < data.length; offset += 4) {
-      if (data[offset] !== 98 || data[offset + 1] !== 217 || data[offset + 2] !== 223) continue
+      const rgb = (data[offset] << 16) | (data[offset + 1] << 8) | data[offset + 2]
+      const box = bounds[colors.indexOf(rgb)]
+      if (!box) continue
       const pixel = offset / 4
-      x += pixel % width
-      y += Math.floor(pixel / width)
-      count++
+      const x = pixel % width, y = Math.floor(pixel / width)
+      box.left = Math.min(box.left, x)
+      box.right = Math.max(box.right, x)
+      box.top = Math.min(box.top, y)
+      box.bottom = Math.max(box.bottom, y)
     }
-    return count ? { x: x / count / width, y: y / count / height } : null
+    return bounds.map(b => b.right < 0 ? null : {
+      x: (b.left + b.right + 1) / (2 * width), y: (b.top + b.bottom + 1) / (2 * height),
+    })
   })
-  const first = await leftNote()
+  const [first] = await arrowCenters()
   expect(first).not.toBeNull()
   await audio.evaluate(el => { el.currentTime = .25 })
-  await expect.poll(async () => (await leftNote())?.y ?? 0).toBeGreaterThan(first.y + .15)
-  expect((await leftNote()).x).toBeCloseTo(first.x, 2)
-  await lanes.screenshot({ path: testInfo.outputPath('falling-note-preview.png') })
+  await expect.poll(async () => (await arrowCenters())[0]?.y ?? 0).toBeGreaterThan(first.y + .15)
+  const centers = await arrowCenters()
+  for (const center of centers) expect(Math.abs(center.x - .5)).toBeLessThan(.025)
+  for (let i = 1; i < centers.length; i++) expect(centers[i].y).toBeLessThan(centers[i - 1].y - .08)
+  await column.screenshot({ path: testInfo.outputPath('single-column-preview.png') })
   await preview.getByRole('button', { name: '0.1배 빠르게' }).click()
   await expect(audio).toHaveJSProperty('playbackRate', 1.1)
   await preview.getByRole('button', { name: '재생', exact: true }).click()
