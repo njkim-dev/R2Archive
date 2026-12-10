@@ -13,20 +13,21 @@ PREVIEW_DIR = Path(os.environ.get(
     Path(__file__).resolve().parents[2] / "record_screenshots" / ".note-previews",
 ))
 PRIVATE = {"Cache-Control": "private, no-store", "Vary": "Cookie", "X-Content-Type-Options": "nosniff"}
+PREVIEW_SONG_IDS = {8072, 38906}
 
 
-def preview_file(filename: str, media_type: str) -> FileResponse:
-    path = PREVIEW_DIR / "8072" / filename
-    if not path.is_file():
+def preview_file(song_id: int, filename: str, media_type: str) -> FileResponse:
+    path = PREVIEW_DIR / str(song_id) / filename
+    if song_id not in PREVIEW_SONG_IDS or not path.is_file():
         raise HTTPException(404, "미리보기 자료를 찾을 수 없습니다.", headers=PRIVATE)
     return FileResponse(path, media_type=media_type, headers=PRIVATE)
 
 
-@router.get("/8072/timeline")
-def chasing_timeline():
-    return preview_file("timeline.json", "application/json")
+@router.get("/{song_id}/timeline")
+def timeline(song_id: int):
+    return preview_file(song_id, "timeline.json", "application/json")
 
 
-@router.api_route("/8072/audio", methods=["GET", "HEAD"])
-def chasing_audio():
-    return preview_file("audio.mp3", "audio/mpeg")
+@router.api_route("/{song_id}/audio", methods=["GET", "HEAD"])
+def audio(song_id: int):
+    return preview_file(song_id, "audio.mp3", "audio/mpeg")
