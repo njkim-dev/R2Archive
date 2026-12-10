@@ -88,25 +88,27 @@ async function mockCatalog(page, data = songs, {
   }
 }
 
-test('admin can preview Chasing in sync with the audio clock', async ({ page }, testInfo) => {
+async function checkAdminPreview(page, testInfo, track, hold = false) {
   const mobile = testInfo.project.name === 'chromium-768'
   if (mobile) await page.setViewportSize({ width: 390, height: 900 })
-  await mockCatalog(page, [song(1, 8), song(8072, 8.5, 'Chasing', 'Kimjunseo')], { isAdmin: true, sunOnly: true })
-  await page.route('**/songs/8072/personal-categories', route => route.fulfill({ json: [{ id: 1, name: '투투 패턴' }] }))
-  await page.route('**/songs/8072/practice-sections/{recommended,mine}', route =>
+  await mockCatalog(page, [song(1, 8), track], { isAdmin: true, sunOnly: true })
+  await page.route(`**/songs/${track.id}/personal-categories`, route => route.fulfill({ json: [{ id: 1, name: '투투 패턴' }] }))
+  await page.route(`**/songs/${track.id}/practice-sections/{recommended,mine}`, route =>
     route.fulfill({ json: [{ id: 1, start_seconds: 99, end_seconds: 129, description: '삼폭 구간' }] }))
   let release
   const pending = new Promise(resolve => { release = resolve })
-  await page.route('**/api/admin/note-previews/8072/timeline', async route => {
+  const notes = [[500, 0], [630, 3], [760, 1], [890, 2]]
+  if (hold) notes.push([1550, 1, 2500])
+  await page.route(`**/api/admin/note-previews/${track.id}/timeline`, async route => {
     await pending
-    await route.fulfill({ json: { notes: [[500, 0], [630, 3], [760, 1], [890, 2]] } })
+    await route.fulfill({ json: { notes, recordLabel: hold ? '플레이 기록' : undefined } })
   })
   const wav = Buffer.alloc(44 + 48000)
   wav.write('RIFF'); wav.writeUInt32LE(wav.length - 8, 4); wav.write('WAVEfmt ', 8)
   wav.writeUInt32LE(16, 16); wav.writeUInt16LE(1, 20); wav.writeUInt16LE(1, 22)
   wav.writeUInt32LE(8000, 24); wav.writeUInt32LE(16000, 28); wav.writeUInt16LE(2, 32)
   wav.writeUInt16LE(16, 34); wav.write('data', 36); wav.writeUInt32LE(48000, 40)
-  await page.route('**/api/admin/note-previews/8072/audio', route => {
+  await page.route(`**/api/admin/note-previews/${track.id}/audio`, route => {
     const range = /^bytes=(\d+)-(\d*)$/.exec(route.request().headers().range || '')
     const start = range ? Number(range[1]) : 0
     const end = range?.[2] ? Math.min(Number(range[2]), wav.length - 1) : wav.length - 1
@@ -115,16 +117,16 @@ test('admin can preview Chasing in sync with the audio clock', async ({ page }, 
     if (range) headers['Content-Range'] = `bytes ${start}-${end}/${wav.length}`
     return route.fulfill({ status: range ? 206 : 200, headers, contentType: 'audio/wav', body: wav.subarray(start, end + 1) })
   })
-  await page.locator('[data-song-id="8072"]').press('Enter')
+  await page.locator(`[data-song-id="${track.id}"]`).press('Enter')
   const summaries = ['저장된 카테고리', '추천 연습 구간', '개인 연습 구간'].map(label => page.getByText(label, { exact: true }))
   if (!mobile) for (const summary of summaries) await expect(summary).toBeVisible()
   await page.getByRole('button', { name: '노트 미리보기', exact: true }).or(page.getByRole('tab', { name: '노트 미리보기' })).click()
-  const preview = page.getByRole('region', { name: 'Chasing 8.5 노트 미리보기' })
+  const preview = page.getByRole('region', { name: `${track.name} ${track.level.toFixed(1)} 노트 미리보기` })
   await expect(preview.getByRole('status').filter({ hasText: '불러오는 중' })).toBeVisible()
   for (const summary of summaries) await expect(summary).toBeHidden()
   const watch = await watchLayout(page, ['.note-preview-column', '.note-preview-controls'])
   release()
-  await expect(preview).toContainText('4개 노트')
+  await expect(preview).toContainText(`${hold ? '플레이 기록' : '올콤보 기록'} · ${notes.length}개 노트`)
   await expect(preview.getByRole('slider')).toBeEnabled()
   await watch.expectStable()
   await watch.stop()
@@ -178,10 +180,27 @@ test('admin can preview Chasing in sync with the audio clock', async ({ page }, 
   await preview.getByRole('button', { name: '0.1배 느리게' }).click()
   await preview.getByRole('button', { name: '0.1배 느리게' }).click()
   await expect(audio).toHaveJSProperty('playbackRate', 0.9)
+  if (hold) {
+    const hasTail = () => column.evaluate(el => {
+      const [r, g, b] = el.getContext('2d').getImageData(Math.floor(el.width / 2), Math.floor(el.height * .8), 1, 1).data
+      return r === 255 && g === 183 && b === 111
+    })
+    await audio.evaluate(el => { el.currentTime = 2.1 })
+    await expect.poll(hasTail).toBe(true)
+    await audio.evaluate(el => { el.currentTime = 2.8 })
+    await expect.poll(hasTail).toBe(false)
+    expect((await arrowCenters()).every(arrow => arrow === null)).toBe(true)
+  }
   await page.getByRole(mobile ? 'button' : 'tab', { name: '개요', exact: true }).click()
   await expect(preview).toBeHidden()
   if (!mobile) for (const summary of summaries) await expect(summary).toBeVisible()
-})
+}
+
+for (const track of [song(8072, 8.5, 'Chasing', 'Kimjunseo'), song(38906, 12, 'Last feast', 'VALOFE')]) {
+  test(`admin can preview ${track.name} in sync with the audio clock`, async ({ page }, testInfo) => {
+    await checkAdminPreview(page, testInfo, track, track.id === 38906)
+  })
+}
 
 test('ordinary members do not see the Chasing preview', async ({ page }) => {
   await mockCatalog(page, [song(1, 8), song(8072, 8.5, 'Chasing', 'Kimjunseo')], { sunOnly: true })

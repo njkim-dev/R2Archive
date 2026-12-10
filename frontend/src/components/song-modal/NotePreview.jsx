@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import './note-preview.css'
 
-const ENDPOINT = '/api/admin/note-previews/8072'
 const COLORS = ['#62d9df', '#ffb76f', '#acafff', '#ee9ee3']
 const ROTATIONS = [-Math.PI / 2, Math.PI, 0, Math.PI / 2]
 
@@ -49,6 +48,7 @@ function NoteColumn({ audio, notes }) {
     let frame = 0
     let width = 0
     let height = 0
+    const longestHold = notes.reduce((longest, [head, , end = head]) => Math.max(longest, end - head), 0)
     function paint() {
       cancelAnimationFrame(frame)
       const now = player.currentTime * 1000
@@ -60,12 +60,20 @@ function NoteColumn({ audio, notes }) {
       ctx.fillRect(0, 0, width, height)
       ctx.fillStyle = '#a2afc6'
       ctx.fillRect(0, hit - 1, width, 2)
-      for (let i = firstAt(notes, now - 75); i < notes.length; i++) {
-        const [at, direction] = notes[i]
+      for (let i = firstAt(notes, now - longestHold - 75); i < notes.length; i++) {
+        const [at, direction, end = at] = notes[i]
         const delta = at - now
         if (delta > horizon) break
-        const y = hit - delta / horizon * (hit + size)
-        ctx.globalAlpha = delta < 0 ? 1 + delta / 75 : 1
+        if (end < now - 75) continue
+        const pixelsPerMs = (hit + size) / horizon
+        let y = hit - delta * pixelsPerMs
+        ctx.globalAlpha = end < now ? 1 - (now - end) / 75 : 1
+        if (end > at) {
+          y = Math.min(hit, y)
+          const tailY = Math.max(0, hit - (end - now) * pixelsPerMs)
+          ctx.fillStyle = COLORS[direction]
+          ctx.fillRect((width - size) / 2, tailY, size, Math.max(0, y - tailY))
+        }
         paintArrow(ctx, width / 2, y, direction, size)
       }
       ctx.globalAlpha = 1
@@ -96,9 +104,11 @@ function NoteColumn({ audio, notes }) {
 
 const clock = value => `${Math.floor(value / 60)}:${String(Math.floor(value % 60)).padStart(2, '0')}`
 
-export default function NotePreview() {
+export default function NotePreview({ song }) {
+  const endpoint = `/api/admin/note-previews/${song.id}`
   const audio = useRef(null)
   const [notes, setNotes] = useState([])
+  const [recordLabel, setRecordLabel] = useState('')
   const [error, setError] = useState('')
   const [attempt, setAttempt] = useState(0)
   const [tenths, setTenths] = useState(10)
@@ -108,16 +118,19 @@ export default function NotePreview() {
 
   useEffect(() => {
     const controller = new AbortController()
-    fetch(`${ENDPOINT}/timeline`, { signal: controller.signal, cache: 'no-store' })
+    fetch(`${endpoint}/timeline`, { signal: controller.signal, cache: 'no-store' })
       .then(async response => {
         if (!response.ok) throw new Error()
         const data = await response.json()
         if (!Array.isArray(data.notes) || !data.notes.length) throw new Error()
-        if (!controller.signal.aborted) setNotes(data.notes)
+        if (!controller.signal.aborted) {
+          setRecordLabel(data.recordLabel || '올콤보 기록')
+          setNotes(data.notes)
+        }
       })
       .catch(() => { if (!controller.signal.aborted) setError('노트 기록을 불러오지 못했습니다.') })
     return () => controller.abort()
-  }, [attempt])
+  }, [attempt, endpoint])
 
   useEffect(() => {
     const player = audio.current
@@ -145,8 +158,8 @@ export default function NotePreview() {
     setAttempt(n => n + 1)
   }
   return (
-    <section className="note-preview" aria-label="Chasing 8.5 노트 미리보기">
-      <audio ref={audio} preload="metadata" src={notes.length ? `${ENDPOINT}/audio` : undefined}
+    <section className="note-preview" aria-label={`${song.name} ${song.level.toFixed(1)} 노트 미리보기`}>
+      <audio ref={audio} preload="metadata" src={notes.length ? `${endpoint}/audio` : undefined}
         onLoadedMetadata={e => {
           const player = e.currentTarget
           if (Number.isFinite(player.duration)) setDuration(player.duration)
@@ -174,7 +187,7 @@ export default function NotePreview() {
         }} />
       <div className="note-preview-status" role="status">
         {error ? <>{error} <button type="button" onClick={retry}>다시 시도</button></>
-          : notes.length ? `올콤보 기록 · ${notes.length.toLocaleString('ko-KR')}개 노트` : '노트 기록을 불러오는 중…'}
+          : notes.length ? `${recordLabel} · ${notes.length.toLocaleString('ko-KR')}개 노트` : '노트 기록을 불러오는 중…'}
       </div>
     </section>
   )

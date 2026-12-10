@@ -22,6 +22,7 @@ import {
 } from './song-modal/PracticeSections'
 
 const COMBO_WARNING_TEXT = '공방에서 해당 노래 올콤하면 튕기는 버그가 있으니 주의하세요.'
+const PREVIEW_SONG_IDS = new Set([8072, 38906])
 
 function originalBpmText(song, detail) {
   const value = detail?.real_bpm ?? song?.real_bpm
@@ -292,7 +293,7 @@ function MobileDetail({ song, detail, onClose, difficultyVariants = [], onDiffic
       </div>
 
       <div className="mob-tab-body">
-        {canPreview && tab === 'note-preview' && <NotePreview />}
+        {canPreview && tab === 'note-preview' && <NotePreview key={song.id} song={song} />}
         {tab === 'overview' && (
           <>
             {detail?.is_change && detail?.bpm_timeline?.length > 0 && (
@@ -374,7 +375,7 @@ export default function SongModal() {
   const navigate = useNavigate()
   // 모달은 라우트 밖에 있어 곡 난이도 기반 data-cat을 직접 지정한다.
   const { modalOpen, modalSong, closeModal, openModal, openFeedback, user, favorites, toggleFavorite, songs, isAdmin, adminLoaded } = useStore()
-  const canPreview = modalOpen && !xyxMode && modalSong?.id === 8072 && user && adminLoaded && isAdmin
+  const canPreview = modalOpen && !xyxMode && PREVIEW_SONG_IDS.has(modalSong?.id) && user && adminLoaded && isAdmin
   const [tab, setTab] = useState('overview')
   const [detail, setDetail] = useState(null)
   const [moreOpen, setMoreOpen] = useState(false)
@@ -779,7 +780,7 @@ export default function SongModal() {
         </div>
 
         <div className="m-body" role="tabpanel">
-          {canPreview && tab === 'note-preview' && <NotePreview />}
+          {canPreview && tab === 'note-preview' && <NotePreview key={song.id} song={song} />}
           {tab === 'overview' && (
             <>
               {detail && detail.is_change && <BpmTimelineSection timeline={detail.bpm_timeline} songTime={detail.time} />}
