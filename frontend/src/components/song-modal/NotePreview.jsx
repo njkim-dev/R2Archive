@@ -2,8 +2,31 @@ import { useEffect, useRef, useState } from 'react'
 import './note-preview.css'
 
 const ENDPOINT = '/api/admin/note-previews/8072'
-const ARROWS = ['←', '↓', '↑', '→']
 const COLORS = ['#62d9df', '#ffb76f', '#acafff', '#ee9ee3']
+const ROTATIONS = [-Math.PI / 2, Math.PI, 0, Math.PI / 2]
+
+function paintArrow(ctx, x, y, lane, size, target = false) {
+  ctx.save()
+  ctx.translate(x, y)
+  ctx.rotate(ROTATIONS[lane])
+  ctx.scale(size, size)
+  ctx.beginPath()
+  ctx.moveTo(0, -1)
+  ctx.lineTo(.96, -.05)
+  ctx.lineTo(.38, -.05)
+  ctx.lineTo(.38, .9)
+  ctx.lineTo(-.38, .9)
+  ctx.lineTo(-.38, -.05)
+  ctx.lineTo(-.96, -.05)
+  ctx.closePath()
+  ctx.lineJoin = 'round'
+  ctx.fillStyle = target ? '#1a2336' : COLORS[lane]
+  ctx.fill()
+  ctx.strokeStyle = target ? '#9aa9c3' : '#101724'
+  ctx.lineWidth = 1.5 / size
+  ctx.stroke()
+  ctx.restore()
+}
 
 function firstAt(notes, ms) {
   let left = 0
@@ -29,34 +52,33 @@ function NoteLanes({ audio, notes }) {
     function paint() {
       cancelAnimationFrame(frame)
       const now = player.currentTime * 1000
-      const hit = 58
-      const horizon = 1800
-      const row = height / 4
+      const hit = height - 28
+      const horizon = 900
+      const laneWidth = Math.min(width / 4, 100)
+      const left = (width - laneWidth * 4) / 2
+      const size = Math.min(15, laneWidth * .25, hit * .046)
+      if (size <= 0) return
       ctx.fillStyle = '#151c2b'
       ctx.fillRect(0, 0, width, height)
-      ctx.font = 'bold 18px system-ui, sans-serif'
-      ctx.textBaseline = 'middle'
-      ctx.textAlign = 'center'
       for (let lane = 0; lane < 4; lane++) {
-        const y = (lane + 0.5) * row
-        ctx.fillStyle = '#344054'
-        ctx.fillRect(hit, y, Math.max(0, width - hit), 1)
-        ctx.fillStyle = COLORS[lane]
-        ctx.fillText(ARROWS[lane], 22, y)
+        ctx.fillStyle = lane % 2 ? '#1d283c' : '#192336'
+        ctx.fillRect(left + lane * laneWidth, 0, laneWidth - 1, height)
       }
-      ctx.fillStyle = '#e3ebfb'
-      ctx.fillRect(hit - 1, 4, 2, height - 8)
-      for (let i = firstAt(notes, now - 95); i < notes.length; i++) {
+      ctx.fillStyle = '#a2afc6'
+      ctx.fillRect(left, hit - 1, laneWidth * 4, 2)
+      for (let lane = 0; lane < 4; lane++) {
+        paintArrow(ctx, left + (lane + .5) * laneWidth, hit, lane, size, true)
+      }
+      for (let i = firstAt(notes, now - 75); i < notes.length; i++) {
         const [at, lane] = notes[i]
         const delta = at - now
         if (delta > horizon) break
-        const x = hit + Math.max(0, delta) / horizon * (width - hit)
-        const y = (lane + 0.5) * row
-        ctx.fillStyle = COLORS[lane]
-        ctx.beginPath()
-        ctx.arc(x, y, delta <= 0 ? 11 : 8, 0, Math.PI * 2)
-        ctx.fill()
+        const x = left + (lane + .5) * laneWidth
+        const y = hit - Math.max(0, delta) / horizon * (hit + size)
+        ctx.globalAlpha = delta < 0 ? 1 + delta / 75 : 1
+        paintArrow(ctx, x, y, lane, size)
       }
+      ctx.globalAlpha = 1
       if (!player.paused && !player.ended) frame = requestAnimationFrame(paint)
     }
     function resize() {
@@ -79,7 +101,7 @@ function NoteLanes({ audio, notes }) {
       cancelAnimationFrame(frame)
     }
   }, [audio, notes])
-  return <canvas ref={canvas} className="note-preview-lanes" aria-label="음악에 맞춰 판정선으로 이동하는 네 방향 노트" />
+  return <canvas ref={canvas} className="note-preview-lanes" role="img" aria-label="왼쪽, 아래, 위, 오른쪽 화살표가 위에서 하단 판정선으로 내려오는 노트 미리보기" />
 }
 
 const clock = value => `${Math.floor(value / 60)}:${String(Math.floor(value % 60)).padStart(2, '0')}`

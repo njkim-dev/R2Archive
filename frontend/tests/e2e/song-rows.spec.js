@@ -122,6 +122,26 @@ test('admin can preview Chasing in sync with the audio clock', async ({ page }, 
   await watch.expectStable()
   await watch.stop()
   const audio = preview.locator('audio')
+  const lanes = preview.getByRole('img', { name: /위에서 하단 판정선/ })
+  const leftNote = () => lanes.evaluate(canvas => {
+    const { width, height } = canvas
+    const { data } = canvas.getContext('2d').getImageData(0, 0, width, height)
+    let x = 0, y = 0, count = 0
+    for (let offset = 0; offset < data.length; offset += 4) {
+      if (data[offset] !== 98 || data[offset + 1] !== 217 || data[offset + 2] !== 223) continue
+      const pixel = offset / 4
+      x += pixel % width
+      y += Math.floor(pixel / width)
+      count++
+    }
+    return count ? { x: x / count / width, y: y / count / height } : null
+  })
+  const first = await leftNote()
+  expect(first).not.toBeNull()
+  await audio.evaluate(el => { el.currentTime = .25 })
+  await expect.poll(async () => (await leftNote())?.y ?? 0).toBeGreaterThan(first.y + .15)
+  expect((await leftNote()).x).toBeCloseTo(first.x, 2)
+  await lanes.screenshot({ path: testInfo.outputPath('falling-note-preview.png') })
   await preview.getByRole('button', { name: '0.1배 빠르게' }).click()
   await expect(audio).toHaveJSProperty('playbackRate', 1.1)
   await preview.getByRole('button', { name: '재생', exact: true }).click()
