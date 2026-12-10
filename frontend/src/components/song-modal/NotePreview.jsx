@@ -155,7 +155,11 @@ export default function NotePreview() {
       </div>
       <input aria-label="재생 위치" type="range" min="0" max={duration || 0} step=".01"
         disabled={!duration || !!error} value={Math.min(time, duration)}
-        onChange={e => { audio.current.currentTime = Number(e.target.value); setTime(audio.current.currentTime) }} />
+        onChange={e => {
+          const position = Number(e.target.value)
+          setTime(position)
+          audio.current.currentTime = position
+        }} />
       <div className="note-preview-status" role="status">
         {error ? <>{error} <button type="button" onClick={retry}>다시 시도</button></>
           : notes.length ? `올콤보 기록 · ${notes.length.toLocaleString('ko-KR')}개 노트` : '노트 기록을 불러오는 중…'}

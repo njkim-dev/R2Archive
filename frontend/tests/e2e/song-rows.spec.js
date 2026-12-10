@@ -102,7 +102,15 @@ test('admin can preview Chasing in sync with the audio clock', async ({ page }, 
   wav.writeUInt32LE(16, 16); wav.writeUInt16LE(1, 20); wav.writeUInt16LE(1, 22)
   wav.writeUInt32LE(8000, 24); wav.writeUInt32LE(16000, 28); wav.writeUInt16LE(2, 32)
   wav.writeUInt16LE(16, 34); wav.write('data', 36); wav.writeUInt32LE(48000, 40)
-  await page.route('**/api/admin/note-previews/8072/audio', route => route.fulfill({ contentType: 'audio/wav', body: wav }))
+  await page.route('**/api/admin/note-previews/8072/audio', route => {
+    const range = /^bytes=(\d+)-(\d*)$/.exec(route.request().headers().range || '')
+    const start = range ? Number(range[1]) : 0
+    const end = range?.[2] ? Math.min(Number(range[2]), wav.length - 1) : wav.length - 1
+    if (start > end) return route.fulfill({ status: 416, headers: { 'Content-Range': `bytes */${wav.length}` } })
+    const headers = { 'Accept-Ranges': 'bytes', 'Content-Length': String(end - start + 1) }
+    if (range) headers['Content-Range'] = `bytes ${start}-${end}/${wav.length}`
+    return route.fulfill({ status: range ? 206 : 200, headers, contentType: 'audio/wav', body: wav.subarray(start, end + 1) })
+  })
   await page.locator('[data-song-id="8072"]').press('Enter')
   await page.getByRole('button', { name: '노트 미리보기', exact: true }).or(page.getByRole('tab', { name: '노트 미리보기' })).click()
   const preview = page.getByRole('region', { name: 'Chasing 8.5 노트 미리보기' })
@@ -119,9 +127,10 @@ test('admin can preview Chasing in sync with the audio clock', async ({ page }, 
   await preview.getByRole('button', { name: '재생', exact: true }).click()
   await expect.poll(() => audio.evaluate(el => el.currentTime)).toBeGreaterThan(0)
   await preview.getByRole('button', { name: '일시정지' }).click()
-  await preview.getByRole('slider').press('Home')
-  await preview.getByRole('slider').press('ArrowRight')
-  await expect.poll(() => audio.evaluate(el => el.currentTime)).toBeCloseTo(0.01, 2)
+  const seek = preview.getByRole('slider')
+  const bounds = await seek.boundingBox()
+  await seek.click({ position: { x: bounds.width / 2, y: bounds.height / 2 } })
+  await expect.poll(() => audio.evaluate(el => el.currentTime)).toBeCloseTo(1.5, 1)
   await preview.getByRole('button', { name: '0.1배 느리게' }).click()
   await preview.getByRole('button', { name: '0.1배 느리게' }).click()
   await expect(audio).toHaveJSProperty('playbackRate', 0.9)
