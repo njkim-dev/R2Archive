@@ -22,7 +22,6 @@ jobs:
         with:
           ref: ${{ env.RELEASE_COMMIT }}
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
-        if: ${{ !inputs.production }}
         with:
           node-version: '22'
           cache: npm
@@ -66,6 +65,21 @@ jobs:
               assert get(urljoin('https://r2archive.com/',previous))[0]==200
           print('Expanded preview styles, old assets, protected media, health, and new entry assets verified.')
           PY
+      - name: Check the deployed catalog layout with sample admin and member data
+        if: ${{ inputs.production }}
+        working-directory: frontend
+        env:
+          E2E_BASE_URL: https://r2archive.com
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+          sed -i "s|await page.goto('/')|await page.goto('/music/')|" tests/e2e/song-rows.spec.js
+          npm run test:e2e -- song-rows.spec.js --grep 'admin can preview|ordinary members do not see' --project chromium-1440 --project chromium-768 --reporter=line
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: ${{ always() && inputs.production }}
+        with:
+          name: deployed-preview-layout
+          path: frontend/test-results/
 
   build-scan:
     if: ${{ inputs.expedite }}
