@@ -1,0 +1,1481 @@
+{
+  "release_date": "2026-12-17",
+  "notice_url": "https://vfunkr.valofe.com/library/r2beat-ko?article=12wol-17il-mog-eobdeiteu-naeyeog-annae-1",
+  "patterns": [
+    {
+      "game_index": 8611,
+      "name": "Haze",
+      "artist": "MAZO",
+      "level": 5.5,
+      "bpm": 148.0,
+      "combo": 651,
+      "time": "2:25",
+      "image": "rnr_image/img_music/music_8611.bmp",
+      "stat": false,
+      "file_order": 4262,
+      "channel": "달"
+    },
+    {
+      "game_index": 8612,
+      "name": "Haze",
+      "artist": "MAZO",
+      "level": 8.0,
+      "bpm": 148.0,
+      "combo": 1086,
+      "time": "2:25",
+      "image": "rnr_image/img_music/music_8611.bmp",
+      "stat": false,
+      "file_order": 4263,
+      "channel": "해"
+    },
+    {
+      "game_index": 8613,
+      "name": "Queen of the Dunes",
+      "artist": "MAZO",
+      "level": 6.0,
+      "bpm": 142.0,
+      "combo": 668,
+      "time": "2:19",
+      "image": "rnr_image/img_music/music_8613.bmp",
+      "stat": false,
+      "file_order": 4264,
+      "channel": "달"
+    },
+    {
+      "game_index": 8614,
+      "name": "Queen of the Dunes",
+      "artist": "MAZO",
+      "level": 9.0,
+      "bpm": 142.0,
+      "combo": 845,
+      "time": "2:19",
+      "image": "rnr_image/img_music/music_8613.bmp",
+      "stat": false,
+      "file_order": 4265,
+      "channel": "해"
+    },
+    {
+      "game_index": 8615,
+      "name": "새로운 꿈2027",
+      "artist": "MAZO",
+      "level": 7.5,
+      "bpm": 176.0,
+      "combo": 924,
+      "time": "2:36",
+      "image": "rnr_image/img_music/music_8615.bmp",
+      "stat": false,
+      "file_order": 4266,
+      "channel": "해"
+    },
+    {
+      "game_index": 8616,
+      "name": "Glitch mode",
+      "artist": "Valofe",
+      "level": 3.0,
+      "bpm": 140.0,
+      "combo": 471,
+      "time": "2:14",
+      "image": "rnr_image/img_music/music_8616.bmp",
+      "stat": false,
+      "file_order": 4267,
+      "channel": "별"
+    },
+    {
+      "game_index": 8617,
+      "name": "Glitch mode",
+      "artist": "Valofe",
+      "level": 6.0,
+      "bpm": 140.0,
+      "combo": 692,
+      "time": "2:14",
+      "image": "rnr_image/img_music/music_8616.bmp",
+      "stat": false,
+      "file_order": 4268,
+      "channel": "달"
+    },
+    {
+      "game_index": 8618,
+      "name": "Teenage Dream",
+      "artist": "Valofe",
+      "level": 3.5,
+      "bpm": 137.0,
+      "combo": 437,
+      "time": "2:27",
+      "image": "rnr_image/img_music/music_8618.bmp",
+      "stat": false,
+      "file_order": 4269,
+      "channel": "별"
+    },
+    {
+      "game_index": 8619,
+      "name": "Teenage Dream",
+      "artist": "Valofe",
+      "level": 5.0,
+      "bpm": 137.0,
+      "combo": 558,
+      "time": "2:27",
+      "image": "rnr_image/img_music/music_8618.bmp",
+      "stat": false,
+      "file_order": 4270,
+      "channel": "달"
+    },
+    {
+      "game_index": 8620,
+      "name": "Moon drive",
+      "artist": "Valofe",
+      "level": 3.5,
+      "bpm": 98.0,
+      "combo": 415,
+      "time": "2:34",
+      "image": "rnr_image/img_music/music_8620.bmp",
+      "stat": false,
+      "file_order": 4271,
+      "channel": "별"
+    },
+    {
+      "game_index": 8621,
+      "name": "Serendipity",
+      "artist": "Valofe",
+      "level": 3.0,
+      "bpm": 139.0,
+      "combo": 506,
+      "time": "2:38",
+      "image": "rnr_image/img_music/music_8621.bmp",
+      "stat": false,
+      "file_order": 4272,
+      "channel": "별"
+    },
+    {
+      "game_index": 8622,
+      "name": "Serendipity",
+      "artist": "Valofe",
+      "level": 5.5,
+      "bpm": 139.0,
+      "combo": 642,
+      "time": "2:38",
+      "image": "rnr_image/img_music/music_8621.bmp",
+      "stat": false,
+      "file_order": 4273,
+      "channel": "달"
+    },
+    {
+      "game_index": 8623,
+      "name": "Spy rush",
+      "artist": "Valofe",
+      "level": 3.0,
+      "bpm": 142.0,
+      "combo": 462,
+      "time": "2:33",
+      "image": "rnr_image/img_music/music_8623.bmp",
+      "stat": false,
+      "file_order": 4274,
+      "channel": "별"
+    },
+    {
+      "game_index": 8624,
+      "name": "Spy rush",
+      "artist": "Valofe",
+      "level": 5.5,
+      "bpm": 142.0,
+      "combo": 642,
+      "time": "2:33",
+      "image": "rnr_image/img_music/music_8623.bmp",
+      "stat": false,
+      "file_order": 4275,
+      "channel": "달"
+    },
+    {
+      "game_index": 8625,
+      "name": "Spy rush",
+      "artist": "Valofe",
+      "level": 7.0,
+      "bpm": 142.0,
+      "combo": 786,
+      "time": "2:33",
+      "image": "rnr_image/img_music/music_8623.bmp",
+      "stat": false,
+      "file_order": 4276,
+      "channel": "해"
+    },
+    {
+      "game_index": 8626,
+      "name": "BEUTIFUL",
+      "artist": "Valofe",
+      "level": 2.5,
+      "bpm": 170.0,
+      "combo": 299,
+      "time": "2:22",
+      "image": "rnr_image/img_music/music_8626.bmp",
+      "stat": false,
+      "file_order": 4277,
+      "channel": "별"
+    },
+    {
+      "game_index": 8627,
+      "name": "BEUTIFUL",
+      "artist": "Valofe",
+      "level": 4.0,
+      "bpm": 170.0,
+      "combo": 421,
+      "time": "2:22",
+      "image": "rnr_image/img_music/music_8626.bmp",
+      "stat": false,
+      "file_order": 4278,
+      "channel": "달"
+    },
+    {
+      "game_index": 8628,
+      "name": "XO",
+      "artist": "Valofe",
+      "level": 3.0,
+      "bpm": 151.0,
+      "combo": 481,
+      "time": "2:42",
+      "image": "rnr_image/img_music/music_8628.bmp",
+      "stat": false,
+      "file_order": 4279,
+      "channel": "별"
+    },
+    {
+      "game_index": 8629,
+      "name": "XO",
+      "artist": "Valofe",
+      "level": 6.0,
+      "bpm": 151.0,
+      "combo": 891,
+      "time": "2:42",
+      "image": "rnr_image/img_music/music_8628.bmp",
+      "stat": false,
+      "file_order": 4280,
+      "channel": "달"
+    },
+    {
+      "game_index": 8630,
+      "name": "XO",
+      "artist": "Valofe",
+      "level": 8.0,
+      "bpm": 151.0,
+      "combo": 1134,
+      "time": "2:42",
+      "image": "rnr_image/img_music/music_8628.bmp",
+      "stat": false,
+      "file_order": 4281,
+      "channel": "해"
+    },
+    {
+      "game_index": 8631,
+      "name": "SOUNDLAB",
+      "artist": "Valofe",
+      "level": 5.5,
+      "bpm": 134.0,
+      "combo": 703,
+      "time": "2:39",
+      "image": "rnr_image/img_music/music_8631.bmp",
+      "stat": false,
+      "file_order": 4282,
+      "channel": "달"
+    },
+    {
+      "game_index": 8632,
+      "name": "Speedcore",
+      "artist": "Valofe",
+      "level": 8.0,
+      "bpm": 150.0,
+      "combo": 1163,
+      "time": "3:00",
+      "image": "rnr_image/img_music/music_8632.bmp",
+      "stat": false,
+      "file_order": 4283,
+      "channel": "해"
+    },
+    {
+      "game_index": 8633,
+      "name": "D.D(drumdrop)",
+      "artist": "Valofe",
+      "level": 4.0,
+      "bpm": 150.0,
+      "combo": 457,
+      "time": "2:13",
+      "image": "rnr_image/img_music/music_8633.bmp",
+      "stat": false,
+      "file_order": 4284,
+      "channel": "달"
+    },
+    {
+      "game_index": 8634,
+      "name": "D.D(drumdrop)",
+      "artist": "Valofe",
+      "level": 8.0,
+      "bpm": 150.0,
+      "combo": 722,
+      "time": "2:13",
+      "image": "rnr_image/img_music/music_8633.bmp",
+      "stat": false,
+      "file_order": 4285,
+      "channel": "해"
+    },
+    {
+      "game_index": 8635,
+      "name": "redsun",
+      "artist": "Valofe",
+      "level": 4.0,
+      "bpm": 139.0,
+      "combo": 460,
+      "time": "2:23",
+      "image": "rnr_image/img_music/music_8635.bmp",
+      "stat": false,
+      "file_order": 4286,
+      "channel": "달"
+    },
+    {
+      "game_index": 8636,
+      "name": "redsun",
+      "artist": "Valofe",
+      "level": 7.0,
+      "bpm": 139.0,
+      "combo": 718,
+      "time": "2:23",
+      "image": "rnr_image/img_music/music_8635.bmp",
+      "stat": false,
+      "file_order": 4287,
+      "channel": "해"
+    },
+    {
+      "game_index": 8637,
+      "name": "삐딱삐딱",
+      "artist": "SWING_ART",
+      "level": 3.0,
+      "bpm": 160.0,
+      "combo": 560,
+      "time": "2:31",
+      "image": "rnr_image/img_music/music_8637.bmp",
+      "stat": false,
+      "file_order": 4288,
+      "channel": "별"
+    },
+    {
+      "game_index": 8638,
+      "name": "삐딱삐딱",
+      "artist": "SWING_ART",
+      "level": 4.0,
+      "bpm": 160.0,
+      "combo": 618,
+      "time": "2:31",
+      "image": "rnr_image/img_music/music_8637.bmp",
+      "stat": false,
+      "file_order": 4289,
+      "channel": "달"
+    },
+    {
+      "game_index": 8639,
+      "name": "Pixel party",
+      "artist": "Valofe",
+      "level": 4.5,
+      "bpm": 158.0,
+      "combo": 583,
+      "time": "2:41",
+      "image": "rnr_image/img_music/music_8639.bmp",
+      "stat": false,
+      "file_order": 4290,
+      "channel": "달"
+    },
+    {
+      "game_index": 8640,
+      "name": "Waltz of Blades",
+      "artist": "SWING_ART",
+      "level": 4.0,
+      "bpm": 172.0,
+      "combo": 607,
+      "time": "2:41",
+      "image": "rnr_image/img_music/music_8640.bmp",
+      "stat": false,
+      "file_order": 4291,
+      "channel": "달"
+    },
+    {
+      "game_index": 8641,
+      "name": "Waltz of Blades",
+      "artist": "SWING_ART",
+      "level": 9.0,
+      "bpm": 172.0,
+      "combo": 996,
+      "time": "2:41",
+      "image": "rnr_image/img_music/music_8640.bmp",
+      "stat": false,
+      "file_order": 4292,
+      "channel": "해"
+    },
+    {
+      "game_index": 8642,
+      "name": "Dopamine addiction",
+      "artist": "SWING_ART",
+      "level": 3.0,
+      "bpm": 176.0,
+      "combo": 437,
+      "time": "2:23",
+      "image": "rnr_image/img_music/music_8642.bmp",
+      "stat": false,
+      "file_order": 4293,
+      "channel": "별"
+    },
+    {
+      "game_index": 8643,
+      "name": "Dopamine addiction",
+      "artist": "SWING_ART",
+      "level": 6.0,
+      "bpm": 176.0,
+      "combo": 743,
+      "time": "2:23",
+      "image": "rnr_image/img_music/music_8642.bmp",
+      "stat": false,
+      "file_order": 4294,
+      "channel": "달"
+    },
+    {
+      "game_index": 8644,
+      "name": "Stop",
+      "artist": "SWING_ART",
+      "level": 2.5,
+      "bpm": 173.0,
+      "combo": 471,
+      "time": "2:08",
+      "image": "rnr_image/img_music/music_8644.bmp",
+      "stat": false,
+      "file_order": 4295,
+      "channel": "별"
+    },
+    {
+      "game_index": 8645,
+      "name": "Stop",
+      "artist": "SWING_ART",
+      "level": 4.0,
+      "bpm": 173.0,
+      "combo": 504,
+      "time": "2:08",
+      "image": "rnr_image/img_music/music_8644.bmp",
+      "stat": false,
+      "file_order": 4296,
+      "channel": "달"
+    },
+    {
+      "game_index": 8646,
+      "name": "Riot Charge",
+      "artist": "Valofe",
+      "level": 4.5,
+      "bpm": 136.0,
+      "combo": 487,
+      "time": "2:25",
+      "image": "rnr_image/img_music/music_8646.bmp",
+      "stat": false,
+      "file_order": 4297,
+      "channel": "달"
+    },
+    {
+      "game_index": 8647,
+      "name": "BEUTIFUL.Ver2",
+      "artist": "SWING_ART",
+      "level": 2.5,
+      "bpm": 177.0,
+      "combo": 403,
+      "time": "2:59",
+      "image": "rnr_image/img_music/music_8647.bmp",
+      "stat": false,
+      "file_order": 4298,
+      "channel": "별"
+    },
+    {
+      "game_index": 8648,
+      "name": "BEUTIFUL.Ver2",
+      "artist": "SWING_ART",
+      "level": 4.0,
+      "bpm": 177.0,
+      "combo": 515,
+      "time": "2:59",
+      "image": "rnr_image/img_music/music_8647.bmp",
+      "stat": false,
+      "file_order": 4299,
+      "channel": "달"
+    },
+    {
+      "game_index": 8649,
+      "name": "Snowbeat",
+      "artist": "Valofe",
+      "level": 3.5,
+      "bpm": 139.0,
+      "combo": 386,
+      "time": "2:21",
+      "image": "rnr_image/img_music/music_8649.bmp",
+      "stat": false,
+      "file_order": 4300,
+      "channel": "별"
+    },
+    {
+      "game_index": 8650,
+      "name": "Snowbeat",
+      "artist": "Valofe",
+      "level": 4.0,
+      "bpm": 139.0,
+      "combo": 386,
+      "time": "2:21",
+      "image": "rnr_image/img_music/music_8649.bmp",
+      "stat": false,
+      "file_order": 4301,
+      "channel": "달"
+    },
+    {
+      "game_index": 8651,
+      "name": "Snowbeat",
+      "artist": "Valofe",
+      "level": 7.0,
+      "bpm": 139.0,
+      "combo": 626,
+      "time": "2:21",
+      "image": "rnr_image/img_music/music_8649.bmp",
+      "stat": false,
+      "file_order": 4302,
+      "channel": "해"
+    },
+    {
+      "game_index": 8652,
+      "name": "Rudolph's Nose",
+      "artist": "Valofe",
+      "level": 3.5,
+      "bpm": 210.0,
+      "combo": 494,
+      "time": "2:18",
+      "image": "rnr_image/img_music/music_8652.bmp",
+      "stat": false,
+      "file_order": 4303,
+      "channel": "별"
+    },
+    {
+      "game_index": 8653,
+      "name": "Rudolph's Nose",
+      "artist": "Valofe",
+      "level": 4.0,
+      "bpm": 210.0,
+      "combo": 533,
+      "time": "2:18",
+      "image": "rnr_image/img_music/music_8652.bmp",
+      "stat": false,
+      "file_order": 4304,
+      "channel": "달"
+    },
+    {
+      "game_index": 8654,
+      "name": "TRAUMA (Feat. Takanashi Kiara)",
+      "artist": "아이리제 (IRISE) & Takanashi Kiara",
+      "level": 3.0,
+      "bpm": 139.0,
+      "combo": 615,
+      "time": "2:36",
+      "image": "rnr_image/img_music/music_8654.bmp",
+      "stat": true,
+      "file_order": 4305,
+      "channel": "별"
+    },
+    {
+      "game_index": 8655,
+      "name": "TRAUMA (Feat. Takanashi Kiara)",
+      "artist": "아이리제 (IRISE) & Takanashi Kiara",
+      "level": 7.5,
+      "bpm": 139.0,
+      "combo": 920,
+      "time": "2:36",
+      "image": "rnr_image/img_music/music_8654.bmp",
+      "stat": true,
+      "file_order": 4306,
+      "channel": "해"
+    },
+    {
+      "game_index": 8656,
+      "name": "Almond Chocolate (Korean Ver.)",
+      "artist": "아일릿(ILLIT)",
+      "level": 2.0,
+      "bpm": 109.0,
+      "combo": 426,
+      "time": "2:09",
+      "image": "rnr_image/img_music/music_8656.bmp",
+      "stat": true,
+      "file_order": 4307,
+      "channel": "별"
+    },
+    {
+      "game_index": 8657,
+      "name": "Almond Chocolate (Korean Ver.)",
+      "artist": "아일릿(ILLIT)",
+      "level": 6.5,
+      "bpm": 109.0,
+      "combo": 663,
+      "time": "2:09",
+      "image": "rnr_image/img_music/music_8656.bmp",
+      "stat": true,
+      "file_order": 4308,
+      "channel": "달"
+    },
+    {
+      "game_index": 8658,
+      "name": "Cherish (My Love)",
+      "artist": "아일릿(ILLIT)",
+      "level": 3.0,
+      "bpm": 143.0,
+      "combo": 633,
+      "time": "2:16",
+      "image": "rnr_image/img_music/music_8658.bmp",
+      "stat": true,
+      "file_order": 4309,
+      "channel": "별"
+    },
+    {
+      "game_index": 8659,
+      "name": "jellyous",
+      "artist": "아일릿(ILLIT)",
+      "level": 3.5,
+      "bpm": 162.0,
+      "combo": 575,
+      "time": "2:06",
+      "image": "rnr_image/img_music/music_8659.bmp",
+      "stat": true,
+      "file_order": 4310,
+      "channel": "별"
+    },
+    {
+      "game_index": 8660,
+      "name": "More",
+      "artist": "아일릿(ILLIT)",
+      "level": 3.0,
+      "bpm": 140.0,
+      "combo": 571,
+      "time": "2:24",
+      "image": "rnr_image/img_music/music_8660.bmp",
+      "stat": true,
+      "file_order": 4311,
+      "channel": "별"
+    },
+    {
+      "game_index": 8661,
+      "name": "More",
+      "artist": "아일릿(ILLIT)",
+      "level": 7.5,
+      "bpm": 140.0,
+      "combo": 1022,
+      "time": "2:24",
+      "image": "rnr_image/img_music/music_8660.bmp",
+      "stat": true,
+      "file_order": 4312,
+      "channel": "해"
+    },
+    {
+      "game_index": 8662,
+      "name": "Pop",
+      "artist": "아일릿(ILLIT)",
+      "level": 3.0,
+      "bpm": 127.0,
+      "combo": 532,
+      "time": "2:23",
+      "image": "rnr_image/img_music/music_8662.bmp",
+      "stat": true,
+      "file_order": 4313,
+      "channel": "별"
+    },
+    {
+      "game_index": 8663,
+      "name": "Sunday Morning",
+      "artist": "아일릿(ILLIT)",
+      "level": 3.5,
+      "bpm": 157.0,
+      "combo": 655,
+      "time": "2:24",
+      "image": "rnr_image/img_music/music_8663.bmp",
+      "stat": true,
+      "file_order": 4314,
+      "channel": "별"
+    },
+    {
+      "game_index": 8664,
+      "name": "Sunday Morning",
+      "artist": "아일릿(ILLIT)",
+      "level": 8.0,
+      "bpm": 157.0,
+      "combo": 997,
+      "time": "2:24",
+      "image": "rnr_image/img_music/music_8663.bmp",
+      "stat": true,
+      "file_order": 4315,
+      "channel": "해"
+    },
+    {
+      "game_index": 8665,
+      "name": "Super in Love",
+      "artist": "아일릿(ILLIT)",
+      "level": 2.0,
+      "bpm": 121.0,
+      "combo": 425,
+      "time": "2:24",
+      "image": "rnr_image/img_music/music_8665.bmp",
+      "stat": true,
+      "file_order": 4316,
+      "channel": "별"
+    },
+    {
+      "game_index": 8666,
+      "name": "Super in Love",
+      "artist": "아일릿(ILLIT)",
+      "level": 6.5,
+      "bpm": 121.0,
+      "combo": 711,
+      "time": "2:24",
+      "image": "rnr_image/img_music/music_8665.bmp",
+      "stat": true,
+      "file_order": 4317,
+      "channel": "달"
+    },
+    {
+      "game_index": 8667,
+      "name": "Swingin' Magic (Korean Ver.)",
+      "artist": "아일릿(ILLIT)",
+      "level": 3.5,
+      "bpm": 200.0,
+      "combo": 501,
+      "time": "2:17",
+      "image": "rnr_image/img_music/music_8667.bmp",
+      "stat": true,
+      "file_order": 4318,
+      "channel": "별"
+    },
+    {
+      "game_index": 8668,
+      "name": "Tick-Tack",
+      "artist": "아일릿(ILLIT)",
+      "level": 2.5,
+      "bpm": 130.0,
+      "combo": 490,
+      "time": "2:09",
+      "image": "rnr_image/img_music/music_8668.bmp",
+      "stat": true,
+      "file_order": 4319,
+      "channel": "별"
+    },
+    {
+      "game_index": 8669,
+      "name": "Tick-Tack",
+      "artist": "아일릿(ILLIT)",
+      "level": 4.5,
+      "bpm": 130.0,
+      "combo": 618,
+      "time": "2:09",
+      "image": "rnr_image/img_music/music_8668.bmp",
+      "stat": true,
+      "file_order": 4320,
+      "channel": "달"
+    },
+    {
+      "game_index": 8670,
+      "name": "체포하겠어",
+      "artist": "아일릿(ILLIT)",
+      "level": 3.0,
+      "bpm": 146.0,
+      "combo": 532,
+      "time": "2:09",
+      "image": "rnr_image/img_music/music_8670.bmp",
+      "stat": true,
+      "file_order": 4321,
+      "channel": "별"
+    },
+    {
+      "game_index": 8671,
+      "name": "체포하겠어",
+      "artist": "아일릿(ILLIT)",
+      "level": 5.5,
+      "bpm": 146.0,
+      "combo": 621,
+      "time": "2:09",
+      "image": "rnr_image/img_music/music_8670.bmp",
+      "stat": true,
+      "file_order": 4322,
+      "channel": "달"
+    },
+    {
+      "game_index": 8672,
+      "name": "Bloom",
+      "artist": "안신애",
+      "level": 3.0,
+      "bpm": 202.0,
+      "combo": 489,
+      "time": "2:30",
+      "image": "rnr_image/img_music/music_8672.bmp",
+      "stat": true,
+      "file_order": 4323,
+      "channel": "별"
+    },
+    {
+      "game_index": 8673,
+      "name": "Bloom",
+      "artist": "안신애",
+      "level": 6.5,
+      "bpm": 202.0,
+      "combo": 716,
+      "time": "2:30",
+      "image": "rnr_image/img_music/music_8672.bmp",
+      "stat": true,
+      "file_order": 4324,
+      "channel": "달"
+    },
+    {
+      "game_index": 8674,
+      "name": "Ride or Die",
+      "artist": "에반(EVAN)",
+      "level": 3.5,
+      "bpm": 184.0,
+      "combo": 609,
+      "time": "2:15",
+      "image": "rnr_image/img_music/music_8674.bmp",
+      "stat": true,
+      "file_order": 4325,
+      "channel": "별"
+    },
+    {
+      "game_index": 8675,
+      "name": "미장센",
+      "artist": "에픽하이 (EPIK HIGH) & 다비치",
+      "level": 2.5,
+      "bpm": 129.0,
+      "combo": 670,
+      "time": "2:58",
+      "image": "rnr_image/img_music/music_8675.bmp",
+      "stat": true,
+      "file_order": 4326,
+      "channel": "별"
+    },
+    {
+      "game_index": 8676,
+      "name": "Polaroid Love",
+      "artist": "엔하이픈 (ENHYPEN)",
+      "level": 3.0,
+      "bpm": 138.0,
+      "combo": 493,
+      "time": "2:08",
+      "image": "rnr_image/img_music/music_8676.bmp",
+      "stat": true,
+      "file_order": 4327,
+      "channel": "별"
+    },
+    {
+      "game_index": 8677,
+      "name": "잔인한 너",
+      "artist": "유세윤",
+      "level": 3.0,
+      "bpm": 144.0,
+      "combo": 511,
+      "time": "2:28",
+      "image": "rnr_image/img_music/music_8677.bmp",
+      "stat": true,
+      "file_order": 4328,
+      "channel": "별"
+    },
+    {
+      "game_index": 8678,
+      "name": "파도혁명",
+      "artist": "음율",
+      "level": 3.5,
+      "bpm": 90.0,
+      "combo": 534,
+      "time": "2:01",
+      "image": "rnr_image/img_music/music_8678.bmp",
+      "stat": true,
+      "file_order": 4329,
+      "channel": "별"
+    },
+    {
+      "game_index": 8679,
+      "name": "피차일반 (彼此一般)",
+      "artist": "음율",
+      "level": 3.5,
+      "bpm": 84.0,
+      "combo": 650,
+      "time": "2:24",
+      "image": "rnr_image/img_music/music_8679.bmp",
+      "stat": true,
+      "file_order": 4330,
+      "channel": "별"
+    },
+    {
+      "game_index": 8680,
+      "name": "피차일반 (彼此一般)",
+      "artist": "음율",
+      "level": 5.0,
+      "bpm": 84.0,
+      "combo": 724,
+      "time": "2:23",
+      "image": "rnr_image/img_music/music_8679.bmp",
+      "stat": true,
+      "file_order": 4331,
+      "channel": "달"
+    },
+    {
+      "game_index": 8681,
+      "name": "도깨비의세계",
+      "artist": "이오몽",
+      "level": 2.5,
+      "bpm": 108.0,
+      "combo": 438,
+      "time": "2:16",
+      "image": "rnr_image/img_music/music_8681.bmp",
+      "stat": true,
+      "file_order": 4332,
+      "channel": "별"
+    },
+    {
+      "game_index": 8682,
+      "name": "비상선언",
+      "artist": "이오몽",
+      "level": 3.0,
+      "bpm": 154.0,
+      "combo": 509,
+      "time": "2:27",
+      "image": "rnr_image/img_music/music_8682.bmp",
+      "stat": true,
+      "file_order": 4333,
+      "channel": "별"
+    },
+    {
+      "game_index": 8683,
+      "name": "SHUT THAT",
+      "artist": "재쓰비(JAESSBEE)",
+      "level": 3.0,
+      "bpm": 131.0,
+      "combo": 458,
+      "time": "2:31",
+      "image": "rnr_image/img_music/music_8683.bmp",
+      "stat": true,
+      "file_order": 4334,
+      "channel": "별"
+    },
+    {
+      "game_index": 8684,
+      "name": "SHUT THAT",
+      "artist": "재쓰비(JAESSBEE)",
+      "level": 6.0,
+      "bpm": 131.0,
+      "combo": 600,
+      "time": "2:31",
+      "image": "rnr_image/img_music/music_8683.bmp",
+      "stat": true,
+      "file_order": 4335,
+      "channel": "달"
+    },
+    {
+      "game_index": 8685,
+      "name": "압구정 날라리",
+      "artist": "처진 달팽이 (유재석 & 이적)",
+      "level": 2.5,
+      "bpm": 124.0,
+      "combo": 460,
+      "time": "1:59",
+      "image": "rnr_image/img_music/music_8685.bmp",
+      "stat": true,
+      "file_order": 4336,
+      "channel": "별"
+    },
+    {
+      "game_index": 8686,
+      "name": "압구정 날라리",
+      "artist": "처진 달팽이 (유재석 & 이적)",
+      "level": 6.5,
+      "bpm": 124.0,
+      "combo": 717,
+      "time": "1:59",
+      "image": "rnr_image/img_music/music_8685.bmp",
+      "stat": true,
+      "file_order": 4337,
+      "channel": "달"
+    },
+    {
+      "game_index": 8687,
+      "name": "Jumpo Mambo",
+      "artist": "쿨 (COOL)",
+      "level": 3.0,
+      "bpm": 142.0,
+      "combo": 632,
+      "time": "2:37",
+      "image": "rnr_image/img_music/music_8687.bmp",
+      "stat": true,
+      "file_order": 4338,
+      "channel": "별"
+    },
+    {
+      "game_index": 8688,
+      "name": "Jumpo Mambo",
+      "artist": "쿨 (COOL)",
+      "level": 5.0,
+      "bpm": 142.0,
+      "combo": 787,
+      "time": "2:37",
+      "image": "rnr_image/img_music/music_8687.bmp",
+      "stat": true,
+      "file_order": 4339,
+      "channel": "달"
+    },
+    {
+      "game_index": 8689,
+      "name": "또자 - 쿨쿨",
+      "artist": "쿨 (COOL)",
+      "level": 3.0,
+      "bpm": 152.0,
+      "combo": 468,
+      "time": "1:59",
+      "image": "rnr_image/img_music/music_8689.bmp",
+      "stat": true,
+      "file_order": 4340,
+      "channel": "별"
+    },
+    {
+      "game_index": 8690,
+      "name": "아로하",
+      "artist": "쿨 (COOL)",
+      "level": 2.0,
+      "bpm": 101.0,
+      "combo": 507,
+      "time": "2:42",
+      "image": "rnr_image/img_music/music_8690.bmp",
+      "stat": true,
+      "file_order": 4341,
+      "channel": "별"
+    },
+    {
+      "game_index": 8691,
+      "name": "애상",
+      "artist": "쿨 (COOL)",
+      "level": 3.0,
+      "bpm": 124.0,
+      "combo": 544,
+      "time": "1:59",
+      "image": "rnr_image/img_music/music_8691.bmp",
+      "stat": true,
+      "file_order": 4342,
+      "channel": "별"
+    },
+    {
+      "game_index": 8692,
+      "name": "씨스루 (Feat. Zion.T & 개코 of 다이나믹듀오)",
+      "artist": "프라이머리",
+      "level": 2.5,
+      "bpm": 114.0,
+      "combo": 476,
+      "time": "2:19",
+      "image": "rnr_image/img_music/music_8692.bmp",
+      "stat": true,
+      "file_order": 4343,
+      "channel": "별"
+    },
+    {
+      "game_index": 8693,
+      "name": "씨스루 (Feat. Zion.T & 개코 of 다이나믹듀오)",
+      "artist": "프라이머리",
+      "level": 6.5,
+      "bpm": 114.0,
+      "combo": 706,
+      "time": "2:19",
+      "image": "rnr_image/img_music/music_8692.bmp",
+      "stat": true,
+      "file_order": 4344,
+      "channel": "달"
+    },
+    {
+      "game_index": 8694,
+      "name": "자니 (Feat. DYNAMICDUO)",
+      "artist": "프라이머리",
+      "level": 1.5,
+      "bpm": 100.0,
+      "combo": 500,
+      "time": "2:53",
+      "image": "rnr_image/img_music/music_8694.bmp",
+      "stat": true,
+      "file_order": 4345,
+      "channel": "별"
+    },
+    {
+      "game_index": 8695,
+      "name": "And July (Feat. DEAN, DJ Friz)",
+      "artist": "헤이즈 (Heize)",
+      "level": 4.0,
+      "bpm": 98.5,
+      "combo": 708,
+      "time": "2:46",
+      "image": "rnr_image/img_music/music_8695.bmp",
+      "stat": true,
+      "file_order": 4346,
+      "channel": "달"
+    },
+    {
+      "game_index": 8696,
+      "name": "Jenga (Feat. Gaeko)",
+      "artist": "헤이즈 (Heize)",
+      "level": 3.5,
+      "bpm": 93.0,
+      "combo": 637,
+      "time": "2:25",
+      "image": "rnr_image/img_music/music_8696.bmp",
+      "stat": true,
+      "file_order": 4347,
+      "channel": "별"
+    },
+    {
+      "game_index": 8697,
+      "name": "We don't talk together (Feat. 기리보이) (Prod. by SUGA)",
+      "artist": "헤이즈 (Heize)",
+      "level": 5.5,
+      "bpm": 98.0,
+      "combo": 618,
+      "time": "2:15",
+      "image": "rnr_image/img_music/music_8697.bmp",
+      "stat": true,
+      "file_order": 4348,
+      "channel": "달"
+    },
+    {
+      "game_index": 8698,
+      "name": "널 너무 모르고",
+      "artist": "헤이즈 (Heize)",
+      "level": 4.0,
+      "bpm": 105.0,
+      "combo": 491,
+      "time": "2:14",
+      "image": "rnr_image/img_music/music_8698.bmp",
+      "stat": true,
+      "file_order": 4349,
+      "channel": "달"
+    },
+    {
+      "game_index": 8699,
+      "name": "비도 오고 그래서 (Feat. 신용재)",
+      "artist": "헤이즈 (Heize)",
+      "level": 1.5,
+      "bpm": 120.0,
+      "combo": 345,
+      "time": "2:34",
+      "image": "rnr_image/img_music/music_8699.bmp",
+      "stat": true,
+      "file_order": 4350,
+      "channel": "별"
+    },
+    {
+      "game_index": 8700,
+      "name": "저 별",
+      "artist": "헤이즈 (Heize)",
+      "level": 2.0,
+      "bpm": 134.0,
+      "combo": 413,
+      "time": "2:40",
+      "image": "rnr_image/img_music/music_8700.bmp",
+      "stat": true,
+      "file_order": 4351,
+      "channel": "별"
+    },
+    {
+      "game_index": 8701,
+      "name": "첫눈에",
+      "artist": "헤이즈 (Heize)",
+      "level": 3.0,
+      "bpm": 105.0,
+      "combo": 413,
+      "time": "2:11",
+      "image": "rnr_image/img_music/music_8701.bmp",
+      "stat": true,
+      "file_order": 4352,
+      "channel": "별"
+    }
+  ],
+  "covers": [
+    {
+      "path": "rnr_image/img_music/music_8611.bmp",
+      "size": 65608,
+      "sha256": "3f9e71303aa3f39c27b110b6ef69fc65ca70855a2459f5bb9a1836771d6d5167"
+    },
+    {
+      "path": "rnr_image/img_music/music_8613.bmp",
+      "size": 65608,
+      "sha256": "0b02c8143a98c64279bcab389a523b36cfa2bdee9c9e5f9a2469bbaac45b6d7d"
+    },
+    {
+      "path": "rnr_image/img_music/music_8615.bmp",
+      "size": 65608,
+      "sha256": "f70446b1e811f7e695a90d7bd2bb9905d0c90ba259a3330404fb5dbccebb1861"
+    },
+    {
+      "path": "rnr_image/img_music/music_8616.bmp",
+      "size": 65592,
+      "sha256": "3c39738efb0b01f633142420c995a7a8dfc52697ef6d24e7cc0680ef865b5b4b"
+    },
+    {
+      "path": "rnr_image/img_music/music_8618.bmp",
+      "size": 65592,
+      "sha256": "e63ff2e1726da3387e361fb861ffc6d67cb2077ecc3def0211b49630d0212b9e"
+    },
+    {
+      "path": "rnr_image/img_music/music_8620.bmp",
+      "size": 65592,
+      "sha256": "e86a1b198a7a70433929c7c581e79ba02f0c86838a56f910cc823db9d669f39e"
+    },
+    {
+      "path": "rnr_image/img_music/music_8621.bmp",
+      "size": 65592,
+      "sha256": "ff3bf9b8963b21afed1f320bc0afea939efbd3750ac7fcc8c6beebfa1d31f18c"
+    },
+    {
+      "path": "rnr_image/img_music/music_8623.bmp",
+      "size": 65592,
+      "sha256": "9deb8f055c4cac64b4b0e236692b73cd28d87cc064da1a269f504549b7b59e9d"
+    },
+    {
+      "path": "rnr_image/img_music/music_8626.bmp",
+      "size": 65592,
+      "sha256": "b187ec92804eb1b005a3d4fc683bfeba6902be7f4c84ba9c7fde84a326f33a58"
+    },
+    {
+      "path": "rnr_image/img_music/music_8628.bmp",
+      "size": 65592,
+      "sha256": "35e7fe29f36ee74a0faa09e5b2140bec0a47aee32fccf28d320aab7dbb11e987"
+    },
+    {
+      "path": "rnr_image/img_music/music_8631.bmp",
+      "size": 65592,
+      "sha256": "b981895565d5fd293dd3cd179fd206ff1e20e59040a83d74e50ddf8cb21985c1"
+    },
+    {
+      "path": "rnr_image/img_music/music_8632.bmp",
+      "size": 65592,
+      "sha256": "b03d9ee90055cb6d7cfd595e48794f87496462bc5b255f98393ea43acdc155c4"
+    },
+    {
+      "path": "rnr_image/img_music/music_8633.bmp",
+      "size": 65592,
+      "sha256": "45c9384dcbbfa4f742af74ab0209110dede458c78471f87556befb9fcde343da"
+    },
+    {
+      "path": "rnr_image/img_music/music_8635.bmp",
+      "size": 65592,
+      "sha256": "c86bf32735a5f7e1aecce4d018017219175b0a7fc3c0675874dcad282e982fe7"
+    },
+    {
+      "path": "rnr_image/img_music/music_8637.bmp",
+      "size": 65592,
+      "sha256": "1e7483b19405d9befe774369d5c709047c04883c1cff13e1350af3f428b10e31"
+    },
+    {
+      "path": "rnr_image/img_music/music_8639.bmp",
+      "size": 65592,
+      "sha256": "185acd100bceb73753e11728ca6fb809e78d418970dd8424e9c0107cace02786"
+    },
+    {
+      "path": "rnr_image/img_music/music_8640.bmp",
+      "size": 65592,
+      "sha256": "0c797d93e52e4ae67c86563a78817d49bdea4c198afbb447031393adb079d924"
+    },
+    {
+      "path": "rnr_image/img_music/music_8642.bmp",
+      "size": 65592,
+      "sha256": "af9c35ce0237a071cfd828d5202a5c92b1cc09a5da6f42aed63e93b809eb5c8c"
+    },
+    {
+      "path": "rnr_image/img_music/music_8644.bmp",
+      "size": 65592,
+      "sha256": "3053695f27e9bfdd1004f41d62041e3c51beb390608659d087a07d906378e686"
+    },
+    {
+      "path": "rnr_image/img_music/music_8646.bmp",
+      "size": 65592,
+      "sha256": "ebf2e37d725d243e1300e549ff2f0927626a4881b0259d2f5006ebe9ca06298a"
+    },
+    {
+      "path": "rnr_image/img_music/music_8647.bmp",
+      "size": 65592,
+      "sha256": "365bac8353bd5762de4b8c1ae3e263523d6ade7a9b65db2793613f8b3d02c212"
+    },
+    {
+      "path": "rnr_image/img_music/music_8649.bmp",
+      "size": 65592,
+      "sha256": "bb5422fcf2371882f7114a97f6dbc201454342883a49aa2ce3aac1dd85128cfa"
+    },
+    {
+      "path": "rnr_image/img_music/music_8652.bmp",
+      "size": 65592,
+      "sha256": "738a8d3f5e9c0941b203bef0a9ba48489fba5f8ef4bc7275227d13dee70f1985"
+    },
+    {
+      "path": "rnr_image/img_music/music_8654.bmp",
+      "size": 65608,
+      "sha256": "14118c20ef9b45127da3089162392f92960dee222ffe4d170fe1bc0a01e7987c"
+    },
+    {
+      "path": "rnr_image/img_music/music_8656.bmp",
+      "size": 65608,
+      "sha256": "995bfc704e5cf530f1261de08b76b4e0b1662d13215ff8479cc35405db66f5ea"
+    },
+    {
+      "path": "rnr_image/img_music/music_8658.bmp",
+      "size": 65608,
+      "sha256": "5d1af548b579d9b1f60c730d4dc3bff9a593b2d3da9cf398dac554ea801417cc"
+    },
+    {
+      "path": "rnr_image/img_music/music_8659.bmp",
+      "size": 65608,
+      "sha256": "55ea2a6452906a42a5647813bbcd9b356541ff24c662bcf97d5dea437ebf6c95"
+    },
+    {
+      "path": "rnr_image/img_music/music_8660.bmp",
+      "size": 65608,
+      "sha256": "e4e915f689859d4c7c1be496b94a7de374d73f553b4fc90b3289367a3509e761"
+    },
+    {
+      "path": "rnr_image/img_music/music_8662.bmp",
+      "size": 65608,
+      "sha256": "744737e6cda0373cf4b89cad373210b2b25e22ca9bf21970b71c60ec8761b5d3"
+    },
+    {
+      "path": "rnr_image/img_music/music_8663.bmp",
+      "size": 65608,
+      "sha256": "9db576c92f39e4483d301f10a824df6a5aac719f33983381a8bd8528319f3f31"
+    },
+    {
+      "path": "rnr_image/img_music/music_8665.bmp",
+      "size": 65608,
+      "sha256": "2bca76a86f0a073c721145eba9ed8c75c1a4014609ff13a2b8cee1d26950faff"
+    },
+    {
+      "path": "rnr_image/img_music/music_8667.bmp",
+      "size": 65608,
+      "sha256": "5d9f3516b6a67ab48705ce05aa238b92a58ccb3c008e5c7b32bb5a26f3b796e6"
+    },
+    {
+      "path": "rnr_image/img_music/music_8668.bmp",
+      "size": 65608,
+      "sha256": "703dc44393e64f24ee37c5082838357e1d3f58f7d1ada57fcb5898b710659e1d"
+    },
+    {
+      "path": "rnr_image/img_music/music_8670.bmp",
+      "size": 65608,
+      "sha256": "9ec3fa8baa942310322d6b4093d06f3f58ce4693ac6e627d1dfd14d3736638fa"
+    },
+    {
+      "path": "rnr_image/img_music/music_8672.bmp",
+      "size": 65608,
+      "sha256": "8fc247010269cc34b19c750043279c6a087b0a8672a5bf29f62fff2217488ed3"
+    },
+    {
+      "path": "rnr_image/img_music/music_8674.bmp",
+      "size": 65608,
+      "sha256": "db24019173af0d5060afbb38d407e762df7aa336fd70b923e6bc81fe9376e42e"
+    },
+    {
+      "path": "rnr_image/img_music/music_8675.bmp",
+      "size": 65608,
+      "sha256": "9ebd2fddcd128ec2f31ebb722f817015d51acba5830f76afe97e6cc67ec53ea5"
+    },
+    {
+      "path": "rnr_image/img_music/music_8676.bmp",
+      "size": 65608,
+      "sha256": "80e30a0dad1fe4d6a49de1994fe14442af8a0f7b2a1eddbefd841f3a3ca96c16"
+    },
+    {
+      "path": "rnr_image/img_music/music_8677.bmp",
+      "size": 65608,
+      "sha256": "4ad1da575ec56819598d261600bfa83b266aa3316beb2029a38f0cab48edb021"
+    },
+    {
+      "path": "rnr_image/img_music/music_8678.bmp",
+      "size": 65608,
+      "sha256": "5c41987e68eecda37f8b8a6883bced4d2f9b653c149a8ca9cd2fd720c7d07e29"
+    },
+    {
+      "path": "rnr_image/img_music/music_8679.bmp",
+      "size": 65608,
+      "sha256": "01f4cd84a73a037f52973ee827f645a25ed73288f3c378ff079b2332e0bc431e"
+    },
+    {
+      "path": "rnr_image/img_music/music_8681.bmp",
+      "size": 65608,
+      "sha256": "19bc41ad7c0ffd7744339021b8cf88919b6c0044bf61334ba8ab240a52d5693e"
+    },
+    {
+      "path": "rnr_image/img_music/music_8682.bmp",
+      "size": 65608,
+      "sha256": "0a51148784a10e32884e0220ab3c0eb1978fc486b8aec8ccb7f2f6b527aaf9da"
+    },
+    {
+      "path": "rnr_image/img_music/music_8683.bmp",
+      "size": 65608,
+      "sha256": "4c92c2f089cc23f3f6ed63fe01e7abe5ba50f98d97561460b30a777657caebbd"
+    },
+    {
+      "path": "rnr_image/img_music/music_8685.bmp",
+      "size": 65608,
+      "sha256": "8d1c3dbcff9df7c8f16e9f627014141da43bca834991836b6d81a8d0b676af3a"
+    },
+    {
+      "path": "rnr_image/img_music/music_8687.bmp",
+      "size": 65608,
+      "sha256": "69ed87fd73af28fe39f70c1edcee7695af763f5e4024bd2fc1a1b801637ab993"
+    },
+    {
+      "path": "rnr_image/img_music/music_8689.bmp",
+      "size": 65608,
+      "sha256": "111adecb6c7e4d31cf4614cb3ceb8264fb45d588800be80336f32f78646728af"
+    },
+    {
+      "path": "rnr_image/img_music/music_8690.bmp",
+      "size": 65608,
+      "sha256": "3919e025a8aa25433a484dd32e2d4e8239cdfb7882dfee516a6381d6cf9a379c"
+    },
+    {
+      "path": "rnr_image/img_music/music_8691.bmp",
+      "size": 65608,
+      "sha256": "0ce934966171717a3e048fd04f1ee76975373548450814ddb20a8e2bdd714525"
+    },
+    {
+      "path": "rnr_image/img_music/music_8692.bmp",
+      "size": 65608,
+      "sha256": "f9d9125bfc7e79cd562f216bb34ec6662c3b82c63fb943a3c5a04d4f3b0d95e5"
+    },
+    {
+      "path": "rnr_image/img_music/music_8694.bmp",
+      "size": 65608,
+      "sha256": "86bdbede379ecb551b5c2505ecf05d2532fd4dcb8eafcbea8ede110b9e440b5b"
+    },
+    {
+      "path": "rnr_image/img_music/music_8695.bmp",
+      "size": 65608,
+      "sha256": "7197cbe305316b9419048aa6b8440a470b7afabc061c8c934fac96ab33fc0b01"
+    },
+    {
+      "path": "rnr_image/img_music/music_8696.bmp",
+      "size": 65608,
+      "sha256": "ab1af97f30491fcdc51a75e64045341b3c9b2826407eaa29979ad6f3e043d346"
+    },
+    {
+      "path": "rnr_image/img_music/music_8697.bmp",
+      "size": 65608,
+      "sha256": "25fb2ae9f7ef11496f638802f287563ff167525efdc09f8872e5590be57bbd60"
+    },
+    {
+      "path": "rnr_image/img_music/music_8698.bmp",
+      "size": 65608,
+      "sha256": "131590c13ccc977f1f7da20af2c26919f91e9852fb0982e65abde62d3abb7418"
+    },
+    {
+      "path": "rnr_image/img_music/music_8699.bmp",
+      "size": 65608,
+      "sha256": "e157ca94056bebc12475a46c69b590c358d791fef8e5d437cb3d54090df3b2b1"
+    },
+    {
+      "path": "rnr_image/img_music/music_8700.bmp",
+      "size": 65608,
+      "sha256": "8f8017d38b0de925f0c136b337147f03e549cfed44f1b9981c40f098095f765e"
+    },
+    {
+      "path": "rnr_image/img_music/music_8701.bmp",
+      "size": 65608,
+      "sha256": "c3ed11dc842b7bbb9a84123b1b41d279bbd1f65aca85c769af1fb4d54b8417df"
+    }
+  ]
+}
