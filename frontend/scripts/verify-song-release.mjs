@@ -83,6 +83,16 @@ async function verifySongs() {
     assert.equal(detail.game_release_date, release.release_date, row.name + ' release date');
     assert.equal(detail.image, row.image, row.name + ' cover');
   }
+  for (const row of release.patterns.filter(pattern => 'is_change' in pattern)) {
+    const id = advertised.get(levelKey(row));
+    const song = songsById.get(id);
+    assert.equal(song.is_change, row.is_change, row.name + ' catalog change flag');
+    const detail = await json('/api/songs/' + id);
+    assert.equal(detail.bpm, row.bpm, row.name + ' detail BPM');
+    assert.equal(detail.is_change, row.is_change, row.name + ' detail change flag');
+    assert.deepEqual(detail.bpm_timeline, row.bpm_timeline, row.name + ' BPM timeline');
+  }
+  console.log('Verified 9 BPM corrections and 2 Sunday Morning change timelines');
   console.log('Verified ' + expectedNames.size + ' songs and ' + advertised.size + ' difficulties in the public API');
 }
 

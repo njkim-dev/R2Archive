@@ -689,7 +689,22 @@
       "image": "rnr_image/img_music/music_8663.bmp",
       "stat": true,
       "file_order": 4314,
-      "channel": "별"
+      "channel": "별",
+      "is_change": true,
+      "bpm_timeline": [
+        {
+          "time": 0,
+          "bpm": 157.0
+        },
+        {
+          "time": 64.5,
+          "bpm": 158.0
+        },
+        {
+          "time": 76.7,
+          "bpm": 157.0
+        }
+      ]
     },
     {
       "game_index": 8664,
@@ -702,7 +717,22 @@
       "image": "rnr_image/img_music/music_8663.bmp",
       "stat": true,
       "file_order": 4315,
-      "channel": "해"
+      "channel": "해",
+      "is_change": true,
+      "bpm_timeline": [
+        {
+          "time": 0,
+          "bpm": 157.0
+        },
+        {
+          "time": 64.5,
+          "bpm": 158.0
+        },
+        {
+          "time": 76.7,
+          "bpm": 157.0
+        }
+      ]
     },
     {
       "game_index": 8665,
@@ -878,39 +908,60 @@
       "name": "파도혁명",
       "artist": "음율",
       "level": 3.5,
-      "bpm": 90.0,
+      "bpm": 180.0,
       "combo": 534,
       "time": "2:01",
       "image": "rnr_image/img_music/music_8678.bmp",
       "stat": true,
       "file_order": 4329,
-      "channel": "별"
+      "channel": "별",
+      "is_change": false,
+      "bpm_timeline": [
+        {
+          "time": 0,
+          "bpm": 180.0
+        }
+      ]
     },
     {
       "game_index": 8679,
       "name": "피차일반 (彼此一般)",
       "artist": "음율",
       "level": 3.5,
-      "bpm": 84.0,
+      "bpm": 168.0,
       "combo": 650,
       "time": "2:24",
       "image": "rnr_image/img_music/music_8679.bmp",
       "stat": true,
       "file_order": 4330,
-      "channel": "별"
+      "channel": "별",
+      "is_change": false,
+      "bpm_timeline": [
+        {
+          "time": 0,
+          "bpm": 168.0
+        }
+      ]
     },
     {
       "game_index": 8680,
       "name": "피차일반 (彼此一般)",
       "artist": "음율",
       "level": 5.0,
-      "bpm": 84.0,
+      "bpm": 168.0,
       "combo": 724,
       "time": "2:23",
       "image": "rnr_image/img_music/music_8679.bmp",
       "stat": true,
       "file_order": 4331,
-      "channel": "달"
+      "channel": "달",
+      "is_change": false,
+      "bpm_timeline": [
+        {
+          "time": 0,
+          "bpm": 168.0
+        }
+      ]
     },
     {
       "game_index": 8681,
@@ -995,26 +1046,40 @@
       "name": "Jumpo Mambo",
       "artist": "쿨 (COOL)",
       "level": 3.0,
-      "bpm": 142.0,
+      "bpm": 142.1,
       "combo": 632,
       "time": "2:37",
       "image": "rnr_image/img_music/music_8687.bmp",
       "stat": true,
       "file_order": 4338,
-      "channel": "별"
+      "channel": "별",
+      "is_change": false,
+      "bpm_timeline": [
+        {
+          "time": 0,
+          "bpm": 142.1
+        }
+      ]
     },
     {
       "game_index": 8688,
       "name": "Jumpo Mambo",
       "artist": "쿨 (COOL)",
       "level": 5.0,
-      "bpm": 142.0,
+      "bpm": 142.1,
       "combo": 787,
       "time": "2:37",
       "image": "rnr_image/img_music/music_8687.bmp",
       "stat": true,
       "file_order": 4339,
-      "channel": "달"
+      "channel": "달",
+      "is_change": false,
+      "bpm_timeline": [
+        {
+          "time": 0,
+          "bpm": 142.1
+        }
+      ]
     },
     {
       "game_index": 8689,
@@ -1099,52 +1164,80 @@
       "name": "And July (Feat. DEAN, DJ Friz)",
       "artist": "헤이즈 (Heize)",
       "level": 4.0,
-      "bpm": 98.5,
+      "bpm": 197.0,
       "combo": 708,
       "time": "2:46",
       "image": "rnr_image/img_music/music_8695.bmp",
       "stat": true,
       "file_order": 4346,
-      "channel": "달"
+      "channel": "달",
+      "is_change": false,
+      "bpm_timeline": [
+        {
+          "time": 0,
+          "bpm": 197.0
+        }
+      ]
     },
     {
       "game_index": 8696,
       "name": "Jenga (Feat. Gaeko)",
       "artist": "헤이즈 (Heize)",
       "level": 3.5,
-      "bpm": 93.0,
+      "bpm": 186.0,
       "combo": 637,
       "time": "2:25",
       "image": "rnr_image/img_music/music_8696.bmp",
       "stat": true,
       "file_order": 4347,
-      "channel": "별"
+      "channel": "별",
+      "is_change": false,
+      "bpm_timeline": [
+        {
+          "time": 0,
+          "bpm": 186.0
+        }
+      ]
     },
     {
       "game_index": 8697,
       "name": "We don't talk together (Feat. 기리보이) (Prod. by SUGA)",
       "artist": "헤이즈 (Heize)",
       "level": 5.5,
-      "bpm": 98.0,
+      "bpm": 196.0,
       "combo": 618,
       "time": "2:15",
       "image": "rnr_image/img_music/music_8697.bmp",
       "stat": true,
       "file_order": 4348,
-      "channel": "달"
+      "channel": "달",
+      "is_change": false,
+      "bpm_timeline": [
+        {
+          "time": 0,
+          "bpm": 196.0
+        }
+      ]
     },
     {
       "game_index": 8698,
       "name": "널 너무 모르고",
       "artist": "헤이즈 (Heize)",
       "level": 4.0,
-      "bpm": 105.0,
+      "bpm": 210.0,
       "combo": 491,
       "time": "2:14",
       "image": "rnr_image/img_music/music_8698.bmp",
       "stat": true,
       "file_order": 4349,
-      "channel": "달"
+      "channel": "달",
+      "is_change": false,
+      "bpm_timeline": [
+        {
+          "time": 0,
+          "bpm": 210.0
+        }
+      ]
     },
     {
       "game_index": 8699,
