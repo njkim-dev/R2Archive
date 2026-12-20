@@ -78,6 +78,13 @@ async function verifySongs() {
   }
 
   assert.ok(recent.some(song => expectedNames.has(groupKey(song))), 'Recent songs contain no new track');
+  const releaseIds = new Set(advertised.values());
+  const newRelease = songs.filter(song => releaseIds.has(song.id) && song.is_new);
+  assert.equal(newRelease.length, 91, 'All December 17 patterns must pass the NEW filter');
+  const meta = await json('/api/meta');
+  assert.equal(meta.new_count, songs.filter(song => song.is_new).length, 'NEW badge count');
+  console.log('Verified all 91 December 17 patterns pass the NEW filter, including the 43 added flags');
+
   for (const row of [release.patterns[0], release.patterns[Math.floor(release.patterns.length / 2)], release.patterns.at(-1)]) {
     const detail = await json('/api/songs/' + advertised.get(levelKey(row)));
     assert.equal(detail.game_release_date, release.release_date, row.name + ' release date');

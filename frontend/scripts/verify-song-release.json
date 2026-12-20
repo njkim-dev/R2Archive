@@ -11,7 +11,7 @@
       "combo": 651,
       "time": "2:25",
       "image": "rnr_image/img_music/music_8611.bmp",
-      "stat": false,
+      "stat": true,
       "file_order": 4262,
       "channel": "달"
     },
@@ -24,7 +24,7 @@
       "combo": 1086,
       "time": "2:25",
       "image": "rnr_image/img_music/music_8611.bmp",
-      "stat": false,
+      "stat": true,
       "file_order": 4263,
       "channel": "해"
     },
@@ -37,7 +37,7 @@
       "combo": 668,
       "time": "2:19",
       "image": "rnr_image/img_music/music_8613.bmp",
-      "stat": false,
+      "stat": true,
       "file_order": 4264,
       "channel": "달"
     },
@@ -50,7 +50,7 @@
       "combo": 845,
       "time": "2:19",
       "image": "rnr_image/img_music/music_8613.bmp",
-      "stat": false,
+      "stat": true,
       "file_order": 4265,
       "channel": "해"
     },
@@ -63,7 +63,7 @@
       "combo": 924,
       "time": "2:36",
       "image": "rnr_image/img_music/music_8615.bmp",
-      "stat": false,
+      "stat": true,
       "file_order": 4266,
       "channel": "해"
     },
@@ -76,7 +76,7 @@
       "combo": 471,
       "time": "2:14",
       "image": "rnr_image/img_music/music_8616.bmp",
-      "stat": false,
+      "stat": true,
       "file_order": 4267,
       "channel": "별"
     },
@@ -89,7 +89,7 @@
       "combo": 692,
       "time": "2:14",
       "image": "rnr_image/img_music/music_8616.bmp",
-      "stat": false,
+      "stat": true,
       "file_order": 4268,
       "channel": "달"
     },
@@ -102,7 +102,7 @@
       "combo": 437,
       "time": "2:27",
       "image": "rnr_image/img_music/music_8618.bmp",
-      "stat": false,
+      "stat": true,
       "file_order": 4269,
       "channel": "별"
     },
@@ -115,7 +115,7 @@
       "combo": 558,
       "time": "2:27",
       "image": "rnr_image/img_music/music_8618.bmp",
-      "stat": false,
+      "stat": true,
       "file_order": 4270,
       "channel": "달"
     },
@@ -128,7 +128,7 @@
       "combo": 415,
       "time": "2:34",
       "image": "rnr_image/img_music/music_8620.bmp",
-      "stat": false,
+      "stat": true,
       "file_order": 4271,
       "channel": "별"
     },
@@ -141,7 +141,7 @@
       "combo": 506,
       "time": "2:38",
       "image": "rnr_image/img_music/music_8621.bmp",
-      "stat": false,
+      "stat": true,
       "file_order": 4272,
       "channel": "별"
     },
@@ -154,7 +154,7 @@
       "combo": 642,
       "time": "2:38",
       "image": "rnr_image/img_music/music_8621.bmp",
-      "stat": false,
+      "stat": true,
       "file_order": 4273,
       "channel": "달"
     },
@@ -167,7 +167,7 @@
       "combo": 462,
       "time": "2:33",
       "image": "rnr_image/img_music/music_8623.bmp",
-      "stat": false,
+      "stat": true,
       "file_order": 4274,
       "channel": "별"
     },
@@ -180,7 +180,7 @@
       "combo": 642,
       "time": "2:33",
       "image": "rnr_image/img_music/music_8623.bmp",
-      "stat": false,
+      "stat": true,
       "file_order": 4275,
       "channel": "달"
     },
@@ -193,7 +193,7 @@
       "combo": 786,
       "time": "2:33",
       "image": "rnr_image/img_music/music_8623.bmp",
-      "stat": false,
+      "stat": true,
       "file_order": 4276,
       "channel": "해"
     },
@@ -206,7 +206,7 @@
       "combo": 299,
       "time": "2:22",
       "image": "rnr_image/img_music/music_8626.bmp",
-      "stat": false,
+      "stat": true,
       "file_order": 4277,
       "channel": "별"
     },
@@ -219,7 +219,7 @@
       "combo": 421,
       "time": "2:22",
       "image": "rnr_image/img_music/music_8626.bmp",
-      "stat": false,
+      "stat": true,
       "file_order": 4278,
       "channel": "달"
     },
@@ -232,7 +232,7 @@
       "combo": 481,
       "time": "2:42",
       "image": "rnr_image/img_music/music_8628.bmp",
-      "stat": false,
+      "stat": true,
       "file_order": 4279,
       "channel": "별"
     },
@@ -245,7 +245,7 @@
       "combo": 891,
       "time": "2:42",
       "image": "rnr_image/img_music/music_8628.bmp",
-      "stat": false,
+      "stat": true,
       "file_order": 4280,
       "channel": "달"
     },
@@ -258,7 +258,7 @@
       "combo": 1134,
       "time": "2:42",
       "image": "rnr_image/img_music/music_8628.bmp",
-      "stat": false,
+      "stat": true,
       "file_order": 4281,
       "channel": "해"
     },
@@ -271,7 +271,7 @@
       "combo": 703,
       "time": "2:39",
       "image": "rnr_image/img_music/music_8631.bmp",
-      "stat": false,
+      "stat": true,
       "file_order": 4282,
       "channel": "달"
     },
@@ -284,7 +284,7 @@
       "combo": 1163,
       "time": "3:00",
       "image": "rnr_image/img_music/music_8632.bmp",
-      "stat": false,
+      "stat": true,
       "file_order": 4283,
       "channel": "해"
     },
@@ -297,7 +297,7 @@
       "combo": 457,
       "time": "2:13",
       "image": "rnr_image/img_music/music_8633.bmp",
-      "stat": false,
+      "stat": true,
       "file_order": 4284,
       "channel": "달"
     },
@@ -310,7 +310,7 @@
       "combo": 722,
       "time": "2:13",
       "image": "rnr_image/img_music/music_8633.bmp",
-      "stat": false,
+      "stat": true,
       "file_order": 4285,
       "channel": "해"
     },
@@ -323,7 +323,7 @@
       "combo": 460,
       "time": "2:23",
       "image": "rnr_image/img_music/music_8635.bmp",
-      "stat": false,
+      "stat": true,
       "file_order": 4286,
       "channel": "달"
     },
@@ -336,7 +336,7 @@
       "combo": 718,
       "time": "2:23",
       "image": "rnr_image/img_music/music_8635.bmp",
-      "stat": false,
+      "stat": true,
       "file_order": 4287,
       "channel": "해"
     },
@@ -349,7 +349,7 @@
       "combo": 560,
       "time": "2:31",
       "image": "rnr_image/img_music/music_8637.bmp",
-      "stat": false,
+      "stat": true,
       "file_order": 4288,
       "channel": "별"
     },
@@ -362,7 +362,7 @@
       "combo": 618,
       "time": "2:31",
       "image": "rnr_image/img_music/music_8637.bmp",
-      "stat": false,
+      "stat": true,
       "file_order": 4289,
       "channel": "달"
     },
@@ -375,7 +375,7 @@
       "combo": 583,
       "time": "2:41",
       "image": "rnr_image/img_music/music_8639.bmp",
-      "stat": false,
+      "stat": true,
       "file_order": 4290,
       "channel": "달"
     },
@@ -388,7 +388,7 @@
       "combo": 607,
       "time": "2:41",
       "image": "rnr_image/img_music/music_8640.bmp",
-      "stat": false,
+      "stat": true,
       "file_order": 4291,
       "channel": "달"
     },
@@ -401,7 +401,7 @@
       "combo": 996,
       "time": "2:41",
       "image": "rnr_image/img_music/music_8640.bmp",
-      "stat": false,
+      "stat": true,
       "file_order": 4292,
       "channel": "해"
     },
@@ -414,7 +414,7 @@
       "combo": 437,
       "time": "2:23",
       "image": "rnr_image/img_music/music_8642.bmp",
-      "stat": false,
+      "stat": true,
       "file_order": 4293,
       "channel": "별"
     },
@@ -427,7 +427,7 @@
       "combo": 743,
       "time": "2:23",
       "image": "rnr_image/img_music/music_8642.bmp",
-      "stat": false,
+      "stat": true,
       "file_order": 4294,
       "channel": "달"
     },
@@ -440,7 +440,7 @@
       "combo": 471,
       "time": "2:08",
       "image": "rnr_image/img_music/music_8644.bmp",
-      "stat": false,
+      "stat": true,
       "file_order": 4295,
       "channel": "별"
     },
@@ -453,7 +453,7 @@
       "combo": 504,
       "time": "2:08",
       "image": "rnr_image/img_music/music_8644.bmp",
-      "stat": false,
+      "stat": true,
       "file_order": 4296,
       "channel": "달"
     },
@@ -466,7 +466,7 @@
       "combo": 487,
       "time": "2:25",
       "image": "rnr_image/img_music/music_8646.bmp",
-      "stat": false,
+      "stat": true,
       "file_order": 4297,
       "channel": "달"
     },
@@ -479,7 +479,7 @@
       "combo": 403,
       "time": "2:59",
       "image": "rnr_image/img_music/music_8647.bmp",
-      "stat": false,
+      "stat": true,
       "file_order": 4298,
       "channel": "별"
     },
@@ -492,7 +492,7 @@
       "combo": 515,
       "time": "2:59",
       "image": "rnr_image/img_music/music_8647.bmp",
-      "stat": false,
+      "stat": true,
       "file_order": 4299,
       "channel": "달"
     },
@@ -505,7 +505,7 @@
       "combo": 386,
       "time": "2:21",
       "image": "rnr_image/img_music/music_8649.bmp",
-      "stat": false,
+      "stat": true,
       "file_order": 4300,
       "channel": "별"
     },
@@ -518,7 +518,7 @@
       "combo": 386,
       "time": "2:21",
       "image": "rnr_image/img_music/music_8649.bmp",
-      "stat": false,
+      "stat": true,
       "file_order": 4301,
       "channel": "달"
     },
@@ -531,7 +531,7 @@
       "combo": 626,
       "time": "2:21",
       "image": "rnr_image/img_music/music_8649.bmp",
-      "stat": false,
+      "stat": true,
       "file_order": 4302,
       "channel": "해"
     },
@@ -544,7 +544,7 @@
       "combo": 494,
       "time": "2:18",
       "image": "rnr_image/img_music/music_8652.bmp",
-      "stat": false,
+      "stat": true,
       "file_order": 4303,
       "channel": "별"
     },
@@ -557,7 +557,7 @@
       "combo": 533,
       "time": "2:18",
       "image": "rnr_image/img_music/music_8652.bmp",
-      "stat": false,
+      "stat": true,
       "file_order": 4304,
       "channel": "달"
     },
