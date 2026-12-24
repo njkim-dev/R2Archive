@@ -99,7 +99,7 @@ class DomainAnalyticsTests(unittest.TestCase):
             rows = [
                 ("https://r2archive.com/", None, "a", None, "2026-10-20"),
                 ("https://music.r2archive.com/", None, "a", "https://r2archive.com", "2026-10-20"),
-                ("https://music.r2archive.com/groups", None, "a", "https://r2archive.com/game-repair", "2026-10-20"),
+                ("https://music.r2archive.com/groups", None, "a", "https://r2archive.com/shop", "2026-10-20"),
                 ("https://music.r2archive.com/", 1, "b", "https://r2archive.com", "2026-10-20"),
                 ("https://music.r2archive.com/groups", 1, "c", "https://r2archive.com", "2026-10-20"),
                 ("https://music.r2archive.com/", None, "direct", None, "2026-10-20"),

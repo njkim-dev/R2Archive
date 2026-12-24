@@ -146,7 +146,7 @@ for (const width of [1440, 390]) test(`Encore navigation, stable loading and set
   await page.goto('/shop')
   await expect(page.getByRole('heading', { name: '아이템 상점', exact: true })).toBeVisible()
   const nav = page.getByRole('navigation', { name: '주요 페이지', exact: true })
-  await expect(nav.locator('.archive-primary-item')).toHaveText(['음악', '상점', '마이홈', '게임 복구'])
+  await expect(nav.locator('.archive-primary-item')).toHaveText(['음악', '상점', '마이홈'])
   await page.getByRole('navigation', { name: '상점 종류' }).getByRole('link', { name: '앙코르 상점', exact: true }).click()
   await expect(page).toHaveURL(/\/shop\/encore$/)
   await expect(page.getByRole('navigation', { name: '상점 종류' }).getByRole('link', { name: '앙코르 상점', exact: true })).toHaveAttribute('aria-current', 'page')

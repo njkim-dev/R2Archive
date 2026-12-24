@@ -11,7 +11,6 @@ test.afterEach(async ({ page, context }) => {
 async function portalRoute(page, baseURL, gate) {
   await page.route('https://r2archive.com/**', async route => {
     const url = new URL(route.request().url())
-    if (url.pathname === '/api/game-repair/status') return route.fulfill({ json: { enabled: true, revision: 'initial', message: '' } })
     if (url.pathname === '/api/songs/recent') {
       await gate
       return route.fulfill({ json: [1, 2, 3].map(id => ({ id, name: '신곡 ' + id, artist: '테스트' })) })
@@ -38,7 +37,7 @@ for (const portrait of [false, true]) {
     await expect.poll(() => page.locator('.masthead img').evaluate(image => image.complete && image.naturalWidth > 0)).toBe(true)
     await watcher.expectStable()
     await watcher.stop()
-    await expect(page.locator('.services strong')).toHaveText(['음악 둘러보기', '의상 입어보기', '내 옷장 열기', '게임 복구하기'])
+    await expect(page.locator('.services strong')).toHaveText(['음악 둘러보기', '의상 입어보기', '내 옷장 열기'])
     await expect(page.getByRole('link', { name: /의상 입어보기/ })).toHaveAttribute('href', '/shop')
     await expect(page.getByRole('link', { name: /신곡 1/ })).toHaveAttribute('href', '/music/#song=1')
     await expect(page.getByRole('link', { name: /앙코르 상점 바로 보러 가기/ })).toHaveAttribute('href', '/shop/encore')
@@ -50,14 +49,7 @@ for (const portrait of [false, true]) {
     await official.click({ trial: true })
     expect(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth)).toBe(false)
     expect(await page.locator('.archive-portal').evaluate(node => getComputedStyle(node).backgroundImage.includes('url('))).toBe(false)
-    expect(await page.locator('.services').evaluate(el => getComputedStyle(el).gridTemplateColumns.split(' ').length)).toBe(page.viewportSize().width <= 800 ? 2 : 4)
-    await page.getByRole('link', { name: /게임 복구하기/ }).click()
-    await expect(page.getByRole('heading', { name: '게임 설치 파일 검사 및 복구' })).toBeVisible()
-    await page.getByRole('link', { name: '게임 실행이 안되거나 게임이 튕기시나요?' }).click()
-    await expect(page.locator('.repair-guide')).toContainText('경로를 모르면 VLauncher에서 게임 실행 버튼 좌측의 설정 버튼을 클릭하면, 설치 경로를 확인할 수 있습니다.')
-    await expect(page.locator('.repair-guide')).not.toContainText('기본 설치 경로')
-    await expect(page.locator('.repair-guide')).not.toContainText('SHA-256')
-    await expect(page.locator('.repair-heading p')).toHaveText('알투비트의 주요 게임 파일을 검사합니다.')
+    expect(await page.locator('.services').evaluate(el => getComputedStyle(el).gridTemplateColumns.split(' ').length)).toBe(page.viewportSize().width <= 540 ? 1 : 3)
     await page.unrouteAll({ behavior: 'wait' })
   })
 }

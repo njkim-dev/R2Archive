@@ -12,8 +12,8 @@ for (const width of [2560, 1920, 1024, 390]) test(`music, shop and myhome keep t
   const selectors = mobile ? ['.archive-mobile-header', '.archive-mobile-bottom'] : ['.archive-mobile-header .archive-brand', '.archive-mobile-header .archive-desktop-nav']
   await expect(page.locator(selectors[0])).toBeVisible()
   if (!mobile) {
-    const repair = page.locator('.archive-desktop-nav').getByRole('link', { name: '게임 복구' })
-    const lines = await repair.locator('span').evaluate(node => { const range = document.createRange(); range.selectNodeContents(node); return range.getClientRects().length })
+    const shop = page.locator('.archive-desktop-nav').getByRole('link', { name: '상점', exact: true })
+    const lines = await shop.locator('span').evaluate(node => { const range = document.createRange(); range.selectNodeContents(node); return range.getClientRects().length })
     expect(lines).toBe(1)
   }
   const originalNavigation = await page.locator(selectors[1]).boundingBox()

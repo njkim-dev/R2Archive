@@ -13,7 +13,7 @@ import PageMetadata from './components/PageMetadata'
 import './styles/archive-backdrop.css'
 import './styles/archive-navigation.css'
 import './styles/music-navigation.css'
-import { AdminToolsLayout, ArchiveNavigation, ArchivePageLayout } from './components/ArchiveNavigation'
+import { AdminToolsLayout, ArchiveNavigation } from './components/ArchiveNavigation'
 import { archiveSection } from './utils/archiveNavigation'
 import CreatePersonalCategoryModal, { takePendingCategoryCreate } from './components/CreatePersonalCategoryModal'
 import SecurityNotice, { shouldOpenSecurityNotice } from './components/SecurityNotice'
@@ -34,8 +34,6 @@ const PersonalCategorySubscribersPage = lazy(() => import('./pages/PersonalCateg
 const FeedbackPage = lazy(() => import('./pages/FeedbackPage'))
 const AnalyticsPage = lazy(() => import('./pages/AnalyticsPage'))
 const UpdateHistoryPage = lazy(() => import('./pages/UpdateHistoryPage'))
-const GameRepairPage = lazy(() => import('./pages/GameRepairPage'))
-const RepairAdminPage = lazy(() => import('./pages/RepairAdminPage'))
 const ArchiveHomePage = lazy(() => import('./pages/ArchiveHomePage'))
 const ShopPage = lazy(() => import('./pages/ShopPage'))
 const ShopEncorePage = lazy(() => import('./pages/ShopEncorePage'))
@@ -71,7 +69,6 @@ function CloseModalOnCataloglessRoutes() {
       path.startsWith('/shop') ||
       path.startsWith('/myhome') ||
       path.startsWith('/short/') ||
-      path.startsWith('/game-repair') ||
       path === '/groups' ||
       path.startsWith('/groups/') ||
       ((path === '/personal-categories' || path.startsWith('/personal-categories/')) && !location.state?.keepCatalogOpen)
@@ -117,7 +114,7 @@ export default function App() {
   const xyxMode = isXyxMode()
   const portalHost = window.location.hostname === 'r2archive.com'&&!ARCHIVE_BASE
   const navigationVisible = !appLocation.pathname.startsWith('/short/')
-  const standaloneNavigation = ['shop', 'encore', 'admin', 'home', 'repair'].includes(archiveSection(appLocation.pathname))
+  const standaloneNavigation = ['shop', 'encore', 'admin', 'home'].includes(archiveSection(appLocation.pathname))
 
   useEffect(() => {
     if (authStarted.current) return
@@ -223,8 +220,6 @@ export default function App() {
           <Route path="/personal-categories/:code" element={<PersonalCategoryDetailPage />} />
           {!xyxMode && <Route path="/feedback" element={<FeedbackPage />} />}
           {!xyxMode && <Route path="/updates" element={<UpdateHistoryPage />} />}
-          {!xyxMode && <Route path="/game-repair" element={<ArchivePageLayout section="repair"><GameRepairPage /></ArchivePageLayout>} />}
-          <Route path="/game-repair/admin" element={<AdminToolsLayout><RepairAdminPage /></AdminToolsLayout>} />
           <Route path="/analytics" element={<AdminToolsLayout><AnalyticsPage /></AdminToolsLayout>} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>

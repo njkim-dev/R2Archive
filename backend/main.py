@@ -15,7 +15,6 @@ from database import check_database, close_pool, init_pool
 from api_performance import ApiPerformance
 from rate_limit import limiter
 from security_middleware import BrowserCSRFMiddleware
-from routers import game_repair
 from routers import note_previews
 from routers import shop
 from routers import shop_image_search
@@ -109,7 +108,6 @@ app.include_router(youtube_candidates.router)
 app.include_router(analytics.router)
 app.include_router(practice_sections.router)
 app.include_router(release_history.router)
-app.include_router(game_repair.router)
 app.include_router(shop.router)
 app.include_router(shop_image_search.router)
 app.include_router(shop_image_history.router)

@@ -10,7 +10,7 @@ test.beforeEach(async({page})=>{
 
 test('live portal links to the catalog and opens login for a guest wardrobe',async({page})=>{
   await page.goto('/')
-  await expect(page.locator('.services strong')).toHaveText(['음악 둘러보기','의상 입어보기','내 옷장 열기','게임 복구하기'])
+  await expect(page.locator('.services strong')).toHaveText(['음악 둘러보기','의상 입어보기','내 옷장 열기'])
   await expect(page.getByRole('link',{name:/음악 둘러보기/}).first()).toHaveAttribute('href','/music/')
   await page.getByRole('button',{name:/내 옷장 열기/}).click()
   await expect(page.locator('.login-modal')).toBeVisible()

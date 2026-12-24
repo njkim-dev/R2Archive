@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { ArrowUpRight, ChevronRight, House, Music2, Shirt, Wrench } from 'lucide-react'
+import { ArrowUpRight, ChevronRight, House, Music2, Shirt } from 'lucide-react'
 import useStore from '../store/useStore'
 import { staticUrl } from '../utils/helpers'
 import { isEncoreOpen } from '../utils/encoreEvent'
@@ -13,7 +13,6 @@ const actions = [
   [Music2, '음악 둘러보기', '한국 · 중국 · 과거 피망곡', '/music/'],
   [Shirt, '의상 입어보기', '상점 아이템 미리보기', '/shop'],
   [House, '내 옷장 열기', '내가 담아 둔 의상', '/myhome'],
-  [Wrench, '게임 복구하기', '실행 오류와 곡 튕김', '/game-repair'],
 ]
 
 function RecentSongs() {

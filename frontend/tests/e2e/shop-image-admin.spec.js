@@ -15,24 +15,23 @@ for (const loggedIn of [false, true]) test(`admin history is not requested by ${
   expect(requests.filter(path => path.startsWith('/api/shop/image-search/admin'))).toEqual([])
 })
 
-test('admins reach statistics and repair management from admin tools on desktop and mobile', async ({ page }) => {
+test('admins reach statistics and image reviews from admin tools on desktop and mobile', async ({ page }) => {
   if (page.viewportSize().width <= 800) await page.setViewportSize({ width: 390, height: 900 })
   await setup(page)
   await page.route('**/api/shop/image-search/admin/history?*', route => route.fulfill({ json: listing }))
   await page.route('**/api/admin/analytics/summary?*', route => route.fulfill({ json: {} }))
-  await page.route('**/api/game-repair/status', route => route.fulfill({ json: { enabled: true, revision: 'initial' } }))
   await page.goto('/')
   const music = page.getByRole('navigation', { name: '음악 메뉴' })
   await music.getByRole('button', { name: '더보기' }).click()
   await expect(music.getByRole('link', { name: '미출시곡' })).toBeVisible()
-  await expect(music.locator('a[href="/analytics"], a[href="/game-repair/admin"]')).toHaveCount(0)
+  await expect(music.locator('a[href="/analytics"]')).toHaveCount(0)
   await page.keyboard.press('Escape')
   if (page.viewportSize().width <= 800) await page.getByRole('button', { name: '전체 메뉴 열기' }).click()
   await page.getByRole('link', { name: '관리자 도구', exact: true }).click()
   const tools = page.getByRole('navigation', { name: '관리자 도구 메뉴' })
+  await expect(tools.getByRole('link')).toHaveCount(2)
   for (const [label, path, heading] of [
     ['접속 통계', '/analytics', '접속 통계'],
-    ['게임 복구 관리', '/game-repair/admin', '복구 기능 관리'],
     ['이미지 검색 검수', '/shop/admin', '관리자 도구'],
   ]) {
     const link = tools.getByRole('link', { name: label })

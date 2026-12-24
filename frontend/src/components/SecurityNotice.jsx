@@ -48,7 +48,7 @@ function unreadNotices() {
 
 export function shouldOpenSecurityNotice() {
   if (location.hostname !== 'r2archive.com') return false
-  if (!/^\/(?:music\/?|xyx\/?|shop\/?|game-repair\/?)?$/.test(location.pathname)) return false
+  if (!/^\/(?:music\/?|xyx\/?|shop\/?)?$/.test(location.pathname)) return false
   if (new URLSearchParams(location.search).has('auth')) return false
   return unreadNotices().length > 0
 }

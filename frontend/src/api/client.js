@@ -4,7 +4,6 @@ import { getSessionId } from '../utils/helpers'
 import { apiPath, isXyxMode,ARCHIVE_BASE } from '../utils/serverMode'
 import { isAutomatedBrowser } from '../utils/analyticsTracking'
 
-export const setRepairAvailability = (enabled) => api.put('/game-repair/admin/status', { enabled }).then(r => r.data)
 
 export const getRemovedSongs = () => api.get(apiPath('/songs/removed', '/xyx/songs/removed')).then(r => r.data)
 export const getPmangSongs = () => api.get('/pmang-songs').then(r => r.data)

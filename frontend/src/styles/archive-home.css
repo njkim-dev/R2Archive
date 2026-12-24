@@ -17,7 +17,7 @@
 .archive-portal .masthead::before { content: ''; position: absolute; z-index: -1; inset: 0; background: linear-gradient(90deg,#081b35 3%,#0c2c46 27%,#0b3048ec 38%,#10446275 56%,transparent 72%); }
 .archive-portal h1 { margin: 0; font-size: clamp(32px,4.2vw,52px); font-weight: 800; line-height: 1.06; letter-spacing: -.065em; }
 .archive-portal h1 span { color: #a4f1f0; }
-.archive-portal .services { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 1px; background: var(--line); border: 1px solid var(--line); border-top: 0; border-radius: 0 0 16px 16px; overflow: hidden; }
+.archive-portal .services { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 1px; background: var(--line); border: 1px solid var(--line); border-top: 0; border-radius: 0 0 16px 16px; overflow: hidden; }
 .archive-portal :is(a,button) { color: inherit; text-decoration: none; font-family: inherit; }
 .archive-portal .services > * { display: flex; gap: 10px; align-items: center; min-width: 0; min-height: 80px; padding: 12px clamp(8px,1.4vw,18px); border: 0; background: var(--surface); text-align: left; }
 .archive-portal .services > :is(:hover,:focus-visible) { background: var(--tint); }
@@ -53,11 +53,16 @@
 .archive-portal footer > span { margin-right: auto; font-weight: 700; letter-spacing: 1px; }
 .archive-portal footer :is(button,a) { display: inline-flex; align-items: center; min-height: 44px; }
 @media (max-width: 800px) {
-  .archive-portal .services { grid-template-columns: repeat(2,minmax(0,1fr)); }
   .archive-portal .services > * { min-height: 65px; }
+  .archive-portal .services strong { word-break: keep-all; }
   .archive-portal .services > * > svg { display: none; }
   .archive-portal .masthead { min-height: 150px; }
   .portal-discover { grid-template-columns: minmax(0,1fr); }
   .portal-albums { gap: 8px; }
   .portal-album strong { font-size: 14px; }
+}
+@media (max-width: 540px) {
+  .archive-portal .services { grid-template-columns: minmax(0,1fr); }
+  .archive-portal .services > * { padding: 8px 14px; }
+  .archive-portal .services > * > svg { display: block; }
 }
