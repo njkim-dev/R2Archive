@@ -1,0 +1,123 @@
+"""Measure requests after explicitly expiring every catalog entry on a CI-only database."""
+from collections import Counter
+from contextlib import nullcontext
+import hashlib
+import json
+import os
+from pathlib import Path
+from statistics import median
+import sys
+from time import perf_counter, process_time
+from unittest.mock import patch
+from zlib import compress
+
+import psycopg2
+from fastapi import FastAPI
+from fastapi.testclient import TestClient
+
+from benchmark_api import populate, songs, xyx_songs
+from catalog_cache import kr_lists, xyx_list
+
+elapsed = Counter()
+compact = 'application/vnd.r2archive.catalog+json'
+
+
+class TimedCursor(psycopg2.extensions.cursor):
+    def execute(self, query, vars=None):
+        key = next((label for label in ('play_logs', 'perceived_difficulty', 'user_favorites',
+                                       'youtube_channel_videos', 'ai_artists', 'SELECT s.id, s.name')
+                    if label in query), 'other')
+        self.stage = 'list' if key.startswith('SELECT') else key.split('_')[0]
+        start = perf_counter()
+        super().execute(query, vars)
+        elapsed[self.stage] += (perf_counter() - start) * 1000
+
+    def fetchall(self):
+        start = perf_counter()
+        rows = super().fetchall()
+        elapsed[self.stage + '_decode'] += (perf_counter() - start) * 1000
+        return rows
+
+
+def populate_videos(cur):
+    for table in ('songs', 'xyx_songs'):
+        cur.execute(f"""
+            UPDATE {table} SET youtube_url = CASE
+              WHEN id % 13 = 0 THEN NULL
+              WHEN id % 9 = 0 THEN 'https://youtu.be/' || lpad((id/3)::text, 11, '0') || '?t=30'
+              ELSE 'https://www.youtube.com/watch?v=' || lpad((id/3)::text, 11, '0') END,
+              image = 'rnr_image/album/' || (id/3)::text || '.jpg',
+              real_combo = CASE WHEN id % 7 = 0 THEN 200 END,
+              real_bpm = CASE WHEN id % 8 = 0 THEN 153.25 END;
+            ANALYZE {table}
+        """)
+    cur.execute("""
+        INSERT INTO youtube_channel_videos
+        SELECT lpad(i::text, 11, '0'), i*100, 'test', now() FROM generate_series(0,1200) i;
+        INSERT INTO song_aliases SELECT id, ' alias extra ' || id FROM songs WHERE id % 2 = 1;
+        INSERT INTO artist_aliases SELECT 'xyx', artist, alias || ' 2' FROM artist_aliases;
+        INSERT INTO song_server_links VALUES (12, 1, 100), (14, 3, 99);
+        INSERT INTO xyx_song_aliases VALUES (1, '  '), (2, 'alias2');
+        ANALYZE artist_aliases;
+        ANALYZE song_server_links;
+        ANALYZE song_aliases;
+        ANALYZE xyx_song_aliases;
+    """)
+
+
+def profile(client, path, viewer, accept, samples):
+    stats = []
+    with patch.object(xyx_songs, 'get_current_user_id', return_value=viewer):
+        for _ in range(samples + 1):
+            for cache in (*kr_lists, xyx_list):
+                cache.invalidate()
+            elapsed.clear()
+            start, proc = perf_counter(), process_time()
+            response = client.get('/api/' + path, headers={'Accept': accept})
+            total = (perf_counter() - start) * 1000
+            cpu = (process_time() - proc) * 1000
+            response.raise_for_status()
+            assert elapsed['list'] > 0
+            db = sum(elapsed.values())
+            stats.append(dict(total=total, cpu=cpu, db=db, app=total-db, **elapsed))
+    data = response.json()
+    if accept == compact:
+        assert response.headers['content-type'].startswith(compact)
+        data = [dict(zip(data['columns'], row, strict=True)) for row in data['rows']]
+    assert isinstance(data, list) and data
+    summary = {k: median(row[k] for row in stats[1:]) for k in stats[0]}
+    summary['p95'] = sorted(row['total'] for row in stats[1:])[int(.95*samples-.00001)]
+    label = 'compact' if accept == compact else 'json'
+    print(f'COLD {sys.argv[1]} {path} {viewer} {label} n={samples} rows={len(data)} '
+          f'bytes={len(response.content)} compressed={len(compress(response.content, 5))}',
+          ' '.join(f'{k}={v:.2f}' for k, v in summary.items() if v >= .1),
+          response.headers.get('server-timing', ''), flush=True)
+    return hashlib.sha256(json.dumps(data, sort_keys=True).encode()).hexdigest()
+
+
+def main():
+    if os.environ.get('GITHUB_ACTIONS') != 'true':
+        raise RuntimeError('Requires the isolated GitHub Actions PostgreSQL service')
+    app = FastAPI()
+    with psycopg2.connect(host='127.0.0.1', dbname='perf', user='postgres', password='ci-only',
+                          cursor_factory=TimedCursor) as conn:
+        with conn.cursor() as cur:
+            populate(cur)
+            populate_videos(cur)
+        for module in (songs, xyx_songs):
+            module.get_conn = lambda: nullcontext(conn)
+            app.include_router(module.router)
+        results = {}
+        with TestClient(app, headers={'X-R2Archive-Test': '1'}) as client:
+            for path, viewer in [('songs', None), ('xyx/songs', None), ('songs?include_removed=true', None),
+                                 ('xyx/songs', 1), ('xyx/songs', 2)]:
+                key = f'{path} {viewer}'
+                samples = 20 if viewer is None and '?' not in path else 3
+                results[key] = profile(client, path, viewer, 'application/json', samples)
+                if hasattr(xyx_list, 'compact'):
+                    assert results[key] == profile(client, path, viewer, compact, samples)
+        Path(sys.argv[2]).write_text(json.dumps(results, indent=2) + '\n')
+
+
+if __name__ == '__main__':
+    main()
