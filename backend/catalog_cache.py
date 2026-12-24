@@ -89,8 +89,8 @@ class SongCatalog:
                     body = to_json([row._asdict() for row in rows])
                 bodies[compact] = body
                 timing.mark("encode")
-                if len(bodies) == 2:
-                    rows = None
+                if hit and len(bodies) == 2 and self._entry is entry:
+                    self._entry = (*entry[:3], None, bodies)
             if not private and not hit:
                 self._entry = (generation, monotonic() + self.ttl, artists, rows, bodies)
         status = "private" if private else "hit" if hit else "miss"

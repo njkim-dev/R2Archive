@@ -37,6 +37,7 @@ function measure(path, accept) {
           if (accept === catalogAccept) {
             assert(data.columns && /cache;desc=(miss|hit)/.test(timing))
             assert.equal(res.headers['content-encoding'], 'gzip')
+            if (timing.includes('cache;desc=miss')) assert.match(timing, /rust;dur=/)
           } else assert(Array.isArray(data))
           resolve(decoded)
         } catch (e) { reject(e) }

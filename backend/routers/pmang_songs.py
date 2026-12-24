@@ -37,9 +37,9 @@ def get_pmang_songs():
             cur.execute(
                 """
                 SELECT
-                  p.id, p.name, p.artist, p.level,
-                  p.bpm, p.bpm_max, p.bpm_display, p.combo,
-                  p.image, p.game_index, p.youtube_url,
+                  p.id, p.name, p.artist, p.level::bigint,
+                  p.bpm::float, p.bpm_max::float, p.bpm_display, p.combo,
+                  p.image, p.game_index::bigint, p.youtube_url,
                   COALESCE(f.favorite_count, 0) AS favorite_count
                 FROM pmang_songs p
                 LEFT JOIN (
