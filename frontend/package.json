@@ -13,7 +13,7 @@
   },
   "dependencies": {
     "@noble/hashes": "2.4.0",
-    "axios": "^1.20.0",
+    "axios": "^1.21.2",
     "fuse.js": "^7.3.0",
     "lucide-react": "^1.8.0",
     "react": "^18.3.1",
@@ -28,8 +28,8 @@
     "@types/react": "^18.3.3",
     "@types/react-dom": "^18.3.0",
     "@vitejs/plugin-react": "^6.0.5",
-    "parse5": "8.0.1",
-    "vite": "^8.3.5"
+    "parse5": "8.1.1",
+    "vite": "^8.3.7"
   },
   "overrides": {
     "picomatch": "npm:@ryotsu/picomatch@4.0.7-a"
