@@ -79,6 +79,28 @@ class CacheTests(unittest.TestCase):
         with patch("catalog_cache.load_ai_artists", return_value={"changed"}):
             self.assertIn("cache;desc=miss", cache.response(plain, connection, build).headers["server-timing"])
 
+    def test_mirrored_vote_refreshes_both_catalogs_only_on_success(self):
+        app = FastAPI()
+        app.add_middleware(ApiPerformance)
+
+        def vote(song_id: int):
+            return {}
+
+        for prefix in ("", "/xyx"):
+            app.add_api_route("/api" + prefix + "/songs/{song_id}/perceived", vote,
+                              methods=["POST", "PUT", "DELETE"])
+        with TestClient(app) as client:
+            for prefix in ("", "/xyx"):
+                for method in ("POST", "PUT", "DELETE"):
+                    with self.subTest(prefix=prefix, method=method):
+                        caches = (*kr_lists, xyx_list)
+                        generations = [cache._generation for cache in caches]
+                        path = "/api" + prefix + "/songs/{}/perceived"
+                        self.assertEqual(client.request(method, path.format("bad")).status_code, 422)
+                        self.assertEqual([c._generation for c in caches], generations)
+                        self.assertEqual(client.request(method, path.format(42)).status_code, 200)
+                        self.assertEqual([c._generation for c in caches], [n + 1 for n in generations])
+
     def test_route_template_only_and_invalidation_after_success(self):
         app = FastAPI()
         app.add_middleware(ApiPerformance)

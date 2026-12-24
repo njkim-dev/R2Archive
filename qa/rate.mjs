@@ -66,7 +66,7 @@ async function explore(page,tag,key,steps,dy,delay,opens){
     await page.locator('[data-song-id="'+id+'"]:visible').first().click()
     await panel(page).waitFor({timeout:1800})
     await page.waitForTimeout(300)
-    if(j===1){await page.getByText("댓글",{exact:true}).first().click();await page.getByText("개요",{exact:true}).first().click()}
+    if(j===1&&key!=='pm'){await page.getByText("댓글",{exact:true}).first().click();await page.getByText("개요",{exact:true}).first().click()}
     if(j===0)await shot(page,kind+'-'+tag)
     await page.locator(closeButton).first().click()
     await panel(page).waitFor({state:'hidden',timeout:1600})
@@ -94,16 +94,21 @@ async function explore(page,tag,key,steps,dy,delay,opens){
   const summary={tag,ms:Date.now()-t,total:reqs.length,images:reqs.filter(o=>o.type==='image').length,peak,api:api.length,aborted:reqs.filter(o=>o.failure).length,alerts,limited:limited.length,api429:limited.filter(o=>o.type==='xhr'||o.type==='fetch').map(o=>[o.path,o.retry]),first:limited[0]?.path}
   console.log('SESSION',JSON.stringify(summary))
   trace.push({summary,reqs})
+  if(kind==='split'&&key!=='pm'){
+    const initial=api.filter(o=>o.phase==='open0')
+    if(initial.filter(o=>o.path.endsWith('/perceived/stats')).length!==1)failures.push(tag+' stats')
+    if(key==='kr'&&initial.filter(o=>o.path.endsWith('/practice-sections')).length!==1)failures.push(tag+' practice')
+  }
   if(kind==='split'&&(alerts||limited.length||api.some(o=>o.status>=500)))failures.push(tag+' limits')
   page.removeAllListeners('request');page.removeAllListeners('response');page.removeAllListeners('dialog')
   page.removeAllListeners('requestfinished');page.removeAllListeners('requestfailed')
  }
 }
-for(const [width,user,key,speed] of [[1440,0,'kr','fast'],[390,2,'cn','fast'],[1440,2,'kr','slow']]){
+for(const [width,user,key,speed] of [[1440,0,'kr','fast'],[390,2,'cn','fast'],[390,0,'kr','fast'],[1440,2,'pm','fast'],[1440,2,'kr','slow']]){
  const page=await session(width,user)
  await page.waitForTimeout(3200)
  await explore(page,key+width+speed,key,...(speed==='fast'?[10,1010,90,3]:[12,200,260,3]))
- if(!user){await page.waitForTimeout(3200);await explore(page,'warm','kr',7,920,110,2)}
+ if(!user&&width===1440){await page.waitForTimeout(3200);await explore(page,'warm','kr',7,920,110,2)}
  await page.context().close()
 }
 const a=await session(1440,2),b=await session(390,90)
@@ -119,6 +124,7 @@ if(kind==='split')await step('excess traffic remains bounded',async()=>{
   assert.ok(limited.length>0)
   const wait=limited[0].headers()['retry-after']
   console.log('EXCESS',limited.length,'of',results.length,'Retry-After',wait)
+  assert.ok(Number(wait)>=1)
   await a.waitForTimeout(Math.max(1100,Number(wait||0)*1000+150))
   assert.equal((await probe()).status(),200)
 })

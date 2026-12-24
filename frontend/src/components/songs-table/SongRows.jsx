@@ -19,6 +19,40 @@ function rowAriaLabel(song) {
   return `${song.name}, ${song.artist}, 난이도 ${song.level.toFixed(1)}. Enter 또는 Space로 상세 열기`
 }
 
+export function CatalogCover({ src, ...props }) {
+  const ref = useRef(null)
+  useEffect(() => {
+    const image = ref.current
+    if (!image) return
+    if (typeof IntersectionObserver === 'undefined') {
+      image.src = src
+      return
+    }
+    let timer
+    let visible = false
+    const schedule = () => {
+      clearTimeout(timer)
+      if (visible) timer = setTimeout(() => {
+        observer.disconnect()
+        document.removeEventListener('scroll', schedule, true)
+        image.src = src
+      }, 120)
+    }
+    const observer = new IntersectionObserver(entries => {
+      visible = entries[entries.length - 1].isIntersecting
+      schedule()
+    })
+    document.addEventListener('scroll', schedule, { capture: true, passive: true })
+    observer.observe(image)
+    return () => {
+      document.removeEventListener('scroll', schedule, true)
+      clearTimeout(timer)
+      observer.disconnect()
+    }
+  }, [src])
+  return <img key={src} ref={ref} {...props} />
+}
+
 function ArtworkThumbnail({ image }) {
   const source = staticUrl(image)
   const imageSrc = String(image).replace(/^\/+/, '').startsWith('xyx/')
@@ -26,7 +60,7 @@ function ArtworkThumbnail({ image }) {
     : source
 
   return (
-    <img
+    <CatalogCover
       src={imageSrc}
       alt=""
       draggable={false}

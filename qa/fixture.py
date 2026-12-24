@@ -55,6 +55,8 @@ with psycopg2.connect(**DB_CONFIG) as conn, conn.cursor() as cur:
       CREATE TABLE shop_couple_relationships(id int,sender_id int,recipient_id int,status text,created_at timestamptz);
       CREATE TABLE xyx_records AS SELECT * FROM records WHERE false;
       CREATE TABLE pmang_comments AS SELECT * FROM comments;
+      CREATE TABLE song_youtube_candidates(id int,song_id int,name text,artist text,youtube_url text,status text,video_title text,rank int,score float,song_count int,created_at timestamp);
+      CREATE TABLE shop_image_search_history(user_id int,diagnostics jsonb,status text,result jsonb);
       CREATE TABLE pmang_achievements(id int,user_id int,song_id int,nickname text,youtube_url text,youtube_title text,memo text,created_at timestamp,visibility text,memo_public bool);
       CREATE TABLE pmang_records AS SELECT * FROM records WHERE false;
     """)

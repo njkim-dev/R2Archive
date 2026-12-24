@@ -6,7 +6,7 @@ const browser=await chromium.launch({args:['--enable-unsafe-swiftshader']})
 const failures=[], errors=new Set()
 async function step(label,fn) {
   try {await fn(); console.log('PASS', label)}
-  catch(e){failures.push(label);console.log('FAIL',label,e.message.slice(0,290))}
+  catch(e){failures.push(label);console.log('FAIL',label,e.message.slice(0,1100))}
 }
 async function session(width,uid=0) {
  const context=await browser.newContext({viewport:{width,height:width===390?844:950},extraHTTPHeaders:{'X-R2Archive-Test':'1'},
@@ -109,13 +109,18 @@ await step('group standings',async()=>{
 })
 await step('member favorite and vote',async()=>{
     await member.goto(origin+'/music/')
+    await row(member).waitFor()
     await member.getByPlaceholder(/검색어 입력/).first().fill('한글')
     const fav=target(member).getByRole('button',{name:'즐겨찾기 추가'})
+    await fav.waitFor()
+    await shot(member,'before-favorite')
     await fav.click()
     const remove=target(member).getByRole('button',{name:'즐겨찾기 해제'})
     await remove.waitFor()
     await member.reload()
+    await row(member).waitFor()
     await member.getByPlaceholder(/검색어 입력/).first().fill('한글')
+    await remove.waitFor()
     await remove.click()
     await fav.waitFor()
     const ready=member.waitForResponse(r=>r.url().includes('/75/perceived/stats'))

@@ -3,7 +3,7 @@ import useStore from '../../store/useStore'
 import { getPerceivedStats, submitPerceived, updatePerceived } from '../../api/client'
 import { getAnonId } from '../../utils/helpers'
 
-export default function PerceivedSection({ song }) {
+export default function PerceivedSection({ song, onStats }) {
   const [stats, setStats] = useState(null)
   const [selected, setSelected] = useState(null)
   const [opinion, setOpinion] = useState('')
@@ -15,13 +15,21 @@ export default function PerceivedSection({ song }) {
   const statsAnonId = user ? '' : anonId
 
   useEffect(() => {
+    let active = true
     setSubmitted(false)
+    setStats(null)
+    setSelected(null)
+    setOpinion('')
     getPerceivedStats(song.id, statsAnonId).then(data => {
+      if (!active) return
       setStats(data)
+      onStats?.(data)
       setSelected(data.my_vote ? data.my_vote.level : null)
-      setOpinion('')
+    }).catch(() => {
+      if (active) onStats?.(null)
     })
-  }, [song.id, user?.id])
+    return () => { active = false }
+  }, [song.id, user?.id, statsAnonId, onStats])
 
   const allSteps = []
   for (let v = 0.5; v <= 12.0 + 1e-9; v += 0.5) allSteps.push(+v.toFixed(1))
@@ -42,6 +50,7 @@ export default function PerceivedSection({ song }) {
       }
       const fresh = await getPerceivedStats(song.id, statsAnonId)
       setStats(fresh)
+      onStats?.(fresh)
       setSubmitted(true)
       updateSongPerceived(song.id, fresh.avg ?? null, fresh.total_votes ?? 0)
     } catch (_) {

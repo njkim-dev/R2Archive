@@ -60,12 +60,22 @@ jobs:
       - name: Install Chromium
         if: always()
         run: cd frontend && npm ci && npx playwright install chromium
-      - name: Scoped transport test with separate control and candidate
+      - name: Verify candidate on release build
         if: always()
-        run: bash qa/limits.sh
+        run: |
+          cd frontend
+          npm run build
+          npx playwright test tests/e2e/performance.spec.js --project=chromium-1920 --project=chromium-768
+          cd ..
+          docker cp frontend/dist/. api:/srv
+          docker exec api grep -q "/assets/" /srv/index.html
+          docker exec -w /app/backend -e PYTHONPATH=/app/backend api python -m unittest discover -s /tests -p test_catalog_performance.py
       - name: Chromium on released UI and API
         if: always()
         run: node qa/browser.mjs | tee proof/browser.txt
+      - name: Scoped transport test with separate control and candidate
+        if: always()
+        run: bash qa/limits.sh
       - name: Database and application diagnostics
         if: always()
         run: |
