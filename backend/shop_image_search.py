@@ -6,6 +6,7 @@ import os
 from pathlib import Path
 import warnings
 
+from native_core import core
 from PIL import Image, ImageOps, UnidentifiedImageError
 
 
@@ -93,6 +94,7 @@ class ImageSearch:
             raise ValueError('Invalid image search index')
         if not np.isfinite(self.features).all():
             raise ValueError('Invalid image search features')
+        self.candidate_index = core.CandidateIndex(self.items) if core is not None else None
         options = ort.SessionOptions()
         options.intra_op_num_threads = 1
         options.inter_op_num_threads = 1
@@ -103,16 +105,20 @@ class ImageSearch:
 
     def search(self, image, sex, slot, allowed, limit=12):
         import numpy as np
-        candidates = [(i, r) for i, r in enumerate(self.items)
-                      if r['sex'] in (sex, 'common') and r['slot'] == slot
-                      and allowed.get(str(r['id'])) == r['thumbnail']]
+        index = getattr(self, 'candidate_index', None)
+        if index is None:
+            candidates = [i for i, r in enumerate(self.items)
+                          if r['sex'] in (sex, 'common') and r['slot'] == slot
+                          and allowed.get(str(r['id'])) == r['thumbnail']]
+        else:
+            candidates = index.matching(sex, slot, allowed)
         if not candidates:
             return []
         query = self.session.run(None, {'pixels': image_tensor(image, preserve_full=True)})[0][0]
-        indices = np.array([i for i, _ in candidates])
+        indices = np.array(candidates, dtype=np.int64)
         scores = np.einsum('ij,j->i', self.features[indices], query, optimize=False)
         order = np.argsort(-scores, kind='stable')[:limit]
-        return [str(candidates[i][1]['id']) for i in order]
+        return [str(self.items[candidates[i]]['id']) for i in order]
 
 
 @lru_cache(maxsize=1)

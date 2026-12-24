@@ -42,7 +42,10 @@ jobs:
           poetry config virtualenvs.create false
           poetry install --only main --no-interaction
           python -m pip install "numpy==2.5.3"
-          python -m unittest discover -s tests -v
+          python -m pip install ../tools/texture_native
+          R2_NATIVE=0 python -m unittest discover -s tests
+          R2_NATIVE=1 python -m unittest discover -s tests -v
+          R2_NATIVE=1 python ../tools/texture_native/check_core.py
 
   ui:
     if: ${{ !contains(github.event.head_commit.message, '[skip-ui]') }}

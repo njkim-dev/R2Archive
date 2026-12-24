@@ -55,7 +55,7 @@ def extract_youtube_video_id(url: str | None) -> str | None:
     return candidate if candidate and _VIDEO_ID_RE.fullmatch(candidate) else None
 
 
-def load_youtube_view_data(cur) -> dict[str, YoutubeViewData]:
+def video_rows(cur):
     cur.execute(
         """
         SELECT DISTINCT ON (video_id) video_id, youtube_view_count, channel_id
@@ -63,12 +63,16 @@ def load_youtube_view_data(cur) -> dict[str, YoutubeViewData]:
         ORDER BY video_id, view_count_updated_at DESC NULLS LAST
         """
     )
+    return cur.fetchall()
+
+
+def load_youtube_view_data(cur) -> dict[str, YoutubeViewData]:
     return {
         row[0]: YoutubeViewData(
             count=int(row[1] or 0),
             youtube_only=row[2] in _YOUTUBE_VIEW_ONLY_CHANNEL_IDS,
         )
-        for row in cur.fetchall()
+        for row in video_rows(cur)
     }
 
 

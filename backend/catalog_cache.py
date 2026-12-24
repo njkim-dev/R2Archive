@@ -79,7 +79,13 @@ class SongCatalog:
                     rows = build(cur, artists, timing)
                     bodies = {}
             if compact not in bodies:
-                if compact:
+                if isinstance(rows, dict):
+                    if compact:
+                        body = to_json({"columns": rows})
+                    else:
+                        body = to_json([dict(zip(rows, values, strict=True))
+                                        for values in zip(*rows.values(), strict=True)])
+                elif compact:
                     columns = dict(zip(SongListItem.model_fields, zip(*rows), strict=True)) if rows else {}
                     body = to_json({"columns": columns})
                 else:

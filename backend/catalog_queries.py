@@ -2,7 +2,9 @@ from collections import namedtuple
 
 from ai_artists import is_ai_artist
 from models import MetaResponse, SongListItem
-from youtube_views import load_youtube_view_data, youtube_view_data_for_url
+from native_core import core
+from youtube_views import (_YOUTUBE_VIEW_ONLY_CHANNEL_IDS, extract_youtube_video_id, load_youtube_view_data,
+                           video_rows, youtube_view_data_for_url)
 
 CatalogRow = namedtuple("CatalogRow", SongListItem.model_fields)
 
@@ -59,6 +61,15 @@ def catalog_rows(cur, artists, timing, *, xyx_fields=None, removed=False):
     cur.execute(f"SELECT song_id, COUNT(*) FROM {plays} GROUP BY song_id")
     by_id = dict(cur.fetchall())
     timing.mark("plays")
+    if core is not None and not removed:
+        videos = video_rows(cur)
+        timing.mark("videos")
+        columns = core.catalog_columns(rows, by_id, videos, set(_YOUTUBE_VIEW_ONLY_CHANNEL_IDS),
+                                       artists, xyx_fields is not None, is_ai_artist, extract_youtube_video_id)
+        if tuple(columns) != CatalogRow._fields:
+            raise ValueError("Catalog model and native columns disagree")
+        timing.mark("rust")
+        return columns
     videos = load_youtube_view_data(cur)
     timing.mark("videos")
 

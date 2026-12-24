@@ -16,6 +16,7 @@ import httpx
 import numpy as np
 from PIL import Image, ImageDraw, ImageEnhance, ImageFont
 
+from native_core import core
 from shop_asset_store import find_asset
 from shop_image_search import BACKGROUND, SEARCH_DIR, engine, image_tensor
 
@@ -201,10 +202,13 @@ class OutfitSearch:
     def shortlist(self, image, info, sex, slot, allowed, examples=(), *, augment_colors=True):
         box, masked, rgb = self.masked_part(image, info)
         vector = self.model.session.run(None, {'pixels': image_tensor(rgb, preserve_full=True)})[0][0]
-        indices = np.asarray([self.by_id[item_id] for item_id,row in allowed.items() if item_id in self.by_id
-                              and row['slot'] == slot and row['sex'] in (sex, 'common')
-                              and self.rows[self.by_id[item_id]]['thumbnail'] == row['thumbnail']], dtype=np.int64)
-        indices.sort()
+        if core is not None:
+            indices = np.asarray(core.outfit_indices(allowed, self.by_id, self.rows, sex, slot), dtype=np.int64)
+        else:
+            indices = np.asarray([self.by_id[item_id] for item_id,row in allowed.items() if item_id in self.by_id
+                                  and row['slot'] == slot and row['sex'] in (sex, 'common')
+                                  and self.rows[self.by_id[item_id]]['thumbnail'] == row['thumbnail']], dtype=np.int64)
+            indices.sort()
         matching = [row for row in examples if row['slot'] == slot and row['sex'] in (sex, 'common')
                     and row['encoder_sha256'] == self.encoder_sha256 and row['item_id'] in allowed
                     and row['item_id'] in self.by_id and allowed[row['item_id']]['thumbnail'] == row['thumbnail']
@@ -461,8 +465,17 @@ def cached_search(content, image, allowed, revision, slots, sex_hint=None):
     return {**result, 'cached': False}
 
 
+def _native_palette(image, garment):
+    raw, aspect = core.palette(image.tobytes(), *image.size, garment)
+    hist = np.frombuffer(raw, dtype='<u4').astype(np.float32)
+    return hist / max(float(np.linalg.norm(hist)), 1e-9), aspect
+
+
 def hair_palette(image):
-    pixels = np.asarray(image.convert('RGBA').resize((128, 128), Image.Resampling.BOX))
+    source = image.convert('RGBA').resize((128, 128), Image.Resampling.BOX)
+    if core is not None:
+        return _native_palette(source, False)[0]
+    pixels = np.asarray(source)
     bins = pixels[:, :, :3].astype(np.int32)//32
     bins = bins[:, :, 0]*64+bins[:, :, 1]*8+bins[:, :, 2]
     hist = np.bincount(bins[pixels[:, :, 3] > 100], minlength=512).astype(np.float32)
@@ -479,6 +492,9 @@ def hair_palette_views(image):
 
 
 def fuse_hair_candidates(shape_order, colors, alternate_colors=None):
+    if core is not None and colors.dtype == np.float32 and (alternate_colors is None or alternate_colors.dtype == np.float32):
+        alternate = alternate_colors.tolist() if alternate_colors is not None else None
+        return np.asarray(core.hair_order(shape_order.tolist(), colors.tolist(), alternate), dtype=np.int64)
     shape_rank = np.empty(len(shape_order), dtype=np.float32)
     color_rank = np.empty(len(shape_order), dtype=np.float32)
     shape_rank[shape_order] = np.arange(len(shape_order))+1
@@ -495,6 +511,8 @@ def fuse_hair_candidates(shape_order, colors, alternate_colors=None):
 
 
 def color_descriptor(image):
+    if core is not None:
+        return _native_palette(image.convert('RGBA'), True)
     pixels = np.asarray(image.convert('RGBA'))
     mask = pixels[:, :, 3] > 100
     rgb = pixels[:, :, :3].astype(np.float32)

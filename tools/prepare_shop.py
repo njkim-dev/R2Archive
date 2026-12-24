@@ -28,6 +28,12 @@ except ImportError:
     _native_clear = None
 
 
+try:
+    from r2_texture_native import indexed_tga as _native_tga
+except ImportError:
+    _native_tga = None
+
+
 SCHEMA = 'shop-assets-v4-static-stand-m80-f0'
 SCRIPT_FILES = ['rnr_script/shop.txt', 'rnr_script/shop.bin', 'rnr_script/item.csv',
                 'rnr_script/pet.xml', 'rnr_script/growpet.xml', 'rnr_script/face.txt',
@@ -260,6 +266,9 @@ def posed_meshes(model, base=None, pose=None):
 
 
 def indexed_tga(data):
+    if _native_tga is not None:
+        width, height, rgba = _native_tga(data)
+        return Image.frombytes("RGBA", (width, height), rgba)
     ident, cmap, kind = data[:3]
     first, length, bits = struct.unpack_from('<HHB', data, 3)
     width, height = struct.unpack_from('<HH', data, 12)

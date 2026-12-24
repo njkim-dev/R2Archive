@@ -1,6 +1,7 @@
 from fastapi import APIRouter, HTTPException, Request
 from auth import get_current_user_id, require_admin
 from database import get_conn
+from bpm_timeline import parse_bpm_timeline as _parse_bpm_timeline
 from catalog_queries import catalog_meta, catalog_rows, rating_joins
 from catalog_cache import kr_lists, kr_meta
 from ai_artists import is_ai_artist, load_ai_artists
@@ -33,25 +34,6 @@ def get_active_song_combo(cur, song_id: int) -> int | None:
     if not row:
         raise HTTPException(status_code=404, detail="Song not found")
     return row[0]
-
-
-def _parse_bpm_timeline(raw: str) -> list[BpmPoint]:
-    """DB 포맷 "frame:bpm|frame:bpm|..." 을 BpmPoint 리스트로 변환 (frame / 60 = 초)."""
-    if not raw:
-        return []
-    points = []
-    for segment in raw.split("|"):
-        segment = segment.strip()
-        if not segment:
-            continue
-        try:
-            frame_str, bpm_str = segment.split(":", 1)
-            seconds = round(int(frame_str) / 60, 1)
-            bpm = float(bpm_str)
-            points.append(BpmPoint(time=seconds, bpm=bpm))
-        except Exception:
-            continue
-    return points
 
 
 def _is_admin(cur, request: Request) -> bool:

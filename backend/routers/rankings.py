@@ -16,7 +16,9 @@ from __future__ import annotations
 
 from typing import Optional
 
-from fastapi import APIRouter, HTTPException, Request
+from fastapi import APIRouter, HTTPException, Request, Response
+from pydantic_core import to_json
+from native_core import core
 from pydantic import BaseModel
 
 from auth import get_current_user_id
@@ -139,6 +141,10 @@ def list_song_rankings(request: Request, group_id: Optional[int] = None, speed: 
                     (viewer_uid, group_id, group_id, speed, speed),
                 )
                 group_rows = cur.fetchall()
+
+    if core is not None:
+        result = core.rankings(overall_rows, group_rows, viewer_uid)
+        return Response(to_json(result), media_type="application/json", headers={"Cache-Control": "private, no-store"})
 
     group_map: dict[int, RankingTop] = {}
     for r in group_rows:

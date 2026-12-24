@@ -3,6 +3,7 @@ from pathlib import Path
 
 from auth import get_current_user_id, require_admin, require_user_id
 from database import get_conn
+from bpm_timeline import parse_bpm_timeline as _parse_bpm_timeline
 from catalog_queries import catalog_meta, catalog_rows, rating_joins
 from catalog_cache import xyx_list, xyx_meta
 from models import BpmPoint, MetaResponse, PlayLogCreate, SongDetail, SongListItem, SongServerCounterpart
@@ -15,22 +16,6 @@ PROJECT_ROOT = Path(__file__).resolve().parents[2]
 ACTIVE_SQL = "COALESCE(is_removed, FALSE) IS FALSE"
 ACTIVE_ALIAS_SQL = "COALESCE(s.is_removed, FALSE) IS FALSE"
 REMOVED_ALIAS_SQL = "COALESCE(s.is_removed, FALSE) IS TRUE"
-
-
-def _parse_bpm_timeline(raw: str) -> list[BpmPoint]:
-    if not raw:
-        return []
-    points = []
-    for segment in raw.split("|"):
-        segment = segment.strip()
-        if not segment:
-            continue
-        try:
-            frame_str, bpm_str = segment.split(":", 1)
-            points.append(BpmPoint(time=round(int(frame_str) / 60, 1), bpm=float(bpm_str)))
-        except Exception:
-            continue
-    return points
 
 
 def _song_aliases(korea_name: str | None, aliases: list[str] | tuple[str, ...] | None) -> list[str]:

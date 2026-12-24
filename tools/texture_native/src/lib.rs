@@ -48,7 +48,8 @@ fn clear_magenta<'py>(
     width: usize,
     height: usize,
 ) -> PyResult<Bound<'py, PyBytes>> {
-    if width == 0 || height == 0
+    if width == 0
+        || height == 0
         || width.checked_mul(height).and_then(|n| n.checked_mul(4)) != Some(rgba.len())
     {
         return Err(PyValueError::new_err("invalid RGBA buffer dimensions"));

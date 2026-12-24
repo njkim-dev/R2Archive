@@ -24,3 +24,5 @@ pmang_image
 record_screenshots
 game_repair
 /shop
+**/*.pyd
+**/target

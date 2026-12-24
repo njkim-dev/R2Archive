@@ -16,6 +16,7 @@ from typing import Optional
 
 from fastapi import APIRouter, File, Request, UploadFile
 from PIL import Image, ImageOps
+from native_core import core
 from work_capacity import WorkCapacity, run_blocking
 import pytesseract
 
@@ -75,6 +76,9 @@ def _extract_percent(text: str) -> Optional[float]:
 
 def _binarize(gray: Image.Image, inverted: bool) -> Image.Image:
     """gray(L 모드) → 이진화. inverted=True 면 어두운 글자(밝은 배경)를 흰색 글자로 뒤집음"""
+    if core is not None:
+        bw = Image.frombytes('L', gray.size, core.threshold(gray.tobytes(), inverted))
+        return bw.resize((bw.width * 3, bw.height * 3), Image.Resampling.LANCZOS)
     contrasted = ImageOps.autocontrast(gray)
     if inverted:
         threshold = 128

@@ -26,6 +26,12 @@ COPY backend/pyproject.toml backend/poetry.lock ./
 RUN poetry export --only main --format requirements.txt --without-hashes --output /requirements.txt
 
 
+FROM rust:1.93-slim-bookworm AS native-builder
+WORKDIR /build
+COPY tools/texture_native/Cargo.toml tools/texture_native/Cargo.lock ./
+COPY tools/texture_native/src ./src
+RUN PYO3_NO_PYTHON=1 cargo build --locked --release --features pyo3/extension-module
+
 FROM python:3.12-slim
 
 WORKDIR /app
@@ -49,6 +55,9 @@ RUN python -m pip install --no-cache-dir --upgrade "pip>=26.1.2" "setuptools>=78
     rm -f /tmp/requirements.txt
 
 COPY backend/ ./backend/
+COPY --from=native-builder /build/target/release/libr2_texture_native.so /app/backend/r2_texture_native.abi3.so
+ENV R2_NATIVE=1
+RUN PYTHONPATH=/app/backend python -c "from native_core import core; assert core.bpm_events('60:120') == [(1.0, 120.0)]"
 
 COPY --from=frontend-builder /app/frontend/dist /srv
 
