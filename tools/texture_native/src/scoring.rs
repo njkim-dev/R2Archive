@@ -1,6 +1,6 @@
 use pyo3::exceptions::PyValueError;
 use pyo3::prelude::*;
-use pyo3::types::{PyDict, PyList, PyTuple};
+use pyo3::types::{PyDict, PyList, PyString, PyTuple};
 use std::collections::HashMap;
 
 fn top<'py>(
@@ -190,23 +190,30 @@ pub fn outfit_indices(
     sex: &str,
     slot: &str,
 ) -> PyResult<Vec<usize>> {
+    let py = allowed.py();
+    let slot_key = pyo3::intern!(py, "slot");
+    let sex_key = pyo3::intern!(py, "sex");
+    let thumb_key = pyo3::intern!(py, "thumbnail");
+    let common = pyo3::intern!(py, "common");
+    let part = PyString::new(py, slot);
+    let gender = PyString::new(py, sex);
     let mut indices = Vec::new();
     for (id, row) in allowed.iter() {
+        if !row.get_item(slot_key)?.eq(&part)? {
+            continue;
+        }
+        let kind = row.get_item(sex_key)?;
+        if !kind.eq(&gender)? && !kind.eq(common)? {
+            continue;
+        }
         let Some(value) = by_id.get_item(id)? else {
             continue;
         };
-        if !row.get_item("slot")?.eq(slot)? {
-            continue;
-        }
-        let gender = row.get_item("sex")?;
-        if !gender.eq(sex)? && !gender.eq("common")? {
-            continue;
-        }
         let i = value.extract::<usize>()?;
         if rows
             .get_item(i)?
-            .get_item("thumbnail")?
-            .eq(row.get_item("thumbnail")?)?
+            .get_item(thumb_key)?
+            .eq(row.get_item(thumb_key)?)?
         {
             indices.push(i);
         }

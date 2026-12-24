@@ -2,6 +2,11 @@ import bisect
 import math
 import struct
 
+try:
+    from r2_texture_native import local_pose as _pose, read_keys as _keys
+except ImportError:
+    _pose = _keys = None
+
 
 def couple_actor_side(animation, variants, fallback):
     root = animation['tracks'].get('Hip')
@@ -49,6 +54,11 @@ def read_animation(path, allow_duplicate_names=False):
         for label, size, number in zip(['position', 'rotation', 'scale'], [4, 5, 4], counts):
             if number > 100000 or offset + number * size * 4 > len(data):
                 raise ValueError('truncated animation keys')
+            if _keys is not None:
+                end = offset + number * size * 4
+                channels[label] = _keys(data[offset:end], duration, label == 'rotation')
+                offset = end
+                continue
             keys = list(struct.iter_unpack('<' + 'f' * size, data[offset:offset + number * size * 4]))
             offset += number * size * 4
             if any(not all(math.isfinite(v) for v in key) or not 0 <= key[0] <= duration for key in keys):
@@ -89,6 +99,9 @@ def sample_channel(keys, time, rotation=False):
 
 
 def local_pose(track, bind, time):
+    if _pose is not None:
+        matrix = bind.tolist() if hasattr(bind, 'tolist') else bind
+        return _pose(track['position'], track['rotation'], track['scale'], matrix, time)
     matrix = [list(row) for row in bind]
     translation = sample_channel(track['position'], time)
     quaternion = sample_channel(track['rotation'], time, rotation=True)

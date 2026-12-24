@@ -1,5 +1,6 @@
 mod catalog;
 mod images;
+mod pose;
 mod scoring;
 
 use pyo3::exceptions::PyValueError;
@@ -70,5 +71,7 @@ fn r2_texture_native(module: &Bound<'_, PyModule>) -> PyResult<()> {
     module.add_function(wrap_pyfunction!(scoring::bpm_events, module)?)?;
     module.add_function(wrap_pyfunction!(scoring::hair_order, module)?)?;
     module.add_function(wrap_pyfunction!(scoring::outfit_indices, module)?)?;
+    module.add_function(wrap_pyfunction!(pose::read_keys, module)?)?;
+    module.add_function(wrap_pyfunction!(pose::local_pose, module)?)?;
     module.add_class::<scoring::CandidateIndex>()
 }

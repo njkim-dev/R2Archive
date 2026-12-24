@@ -3,6 +3,7 @@ from itertools import product
 from pathlib import Path
 from statistics import median
 import struct
+from tempfile import TemporaryDirectory
 import sys
 from time import perf_counter
 from unittest.mock import patch
@@ -16,6 +17,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "backend"))
 import bpm_timeline
 import catalog_queries
 import prepare_shop
+import shop_pose
 import shop_outfit_search as outfit
 
 
@@ -144,4 +146,43 @@ def catalog():
 expected, actual = compare(catalog_queries, catalog)
 assert [row._asdict() for row in expected] == [dict(zip(actual, row)) for row in zip(*actual.values())]
 assert actual['play_count'] == [30]*4 and actual['youtube_view_count_only'] == [True,True,False,False]
+assert shop_pose._pose is native.local_pose and shop_pose._keys is native.read_keys
+with TemporaryDirectory() as tmp:
+    fixture_path = Path(tmp)/'sample.ani'
+    def records(width):
+        values = rng.uniform(-2,2,size=(500,width)).astype('<f4')
+        values[:,0] = np.arange(500)
+        return values.tobytes()
+    header = struct.pack('<IfB3sIII', 1,500,3,b'ABC',500,500,500)
+    fixture_path.write_bytes(header+records(4)+records(5)+records(4))
+    def read(enabled):
+        with patch.object(shop_pose, '_keys', native.read_keys if enabled else None):
+            return shop_pose.read_animation(fixture_path)
+    assert read(False) == read(True)
+    benchmark('keyframes',lambda: read(False),lambda: read(True))
+    track = read(True)['tracks']['ABC']
+    def sample(enabled):
+        with patch.object(shop_pose, '_pose', native.local_pose if enabled else None):
+            return [shop_pose.local_pose(track, bind, t) for t in times]
+    times = [-1, 0, 0.5, 1, 2.345, 499, 510, *rng.uniform(0,500,size=60)]
+    bind = np.diag([1.5,3.5,1,1])
+    for subset in product([True,False], repeat=3):
+        track = {k: v if present else [] for (k,v),present in zip(read(True)['tracks']['ABC'].items(), subset)}
+        np.testing.assert_allclose(sample(True),sample(False),atol=2e-13,rtol=2e-13)
+    track = read(True)['tracks']['ABC']
+    benchmark('pose',lambda: sample(False),lambda: sample(True))
+
+for payload in [bytes(20), bytes(21), struct.pack('<5f',1,1,0,0,float('inf')), struct.pack('<5f',1,0,0,0,1)*2]:
+    try:
+        native.read_keys(payload,10,True)
+    except ValueError:
+        continue
+    raise AssertionError('invalid key accepted')
+
+for visibility in ['private', 'group']:
+    try:
+        native.rankings([(1, 1, 'private', 200, 98, 50, visibility, 'normal', 1)], [], None)
+    except ValueError:
+        continue
+    raise AssertionError('nonpublic top accepted')
 print('Native parity OK')
