@@ -1,7 +1,7 @@
 from fastapi import APIRouter, HTTPException, Request
 from auth import get_current_user_id, require_admin
 from database import get_conn
-from catalog_queries import catalog_meta, play_counts as fetch_play_counts
+from catalog_queries import catalog_meta, catalog_rows, rating_joins
 from catalog_cache import kr_lists, kr_meta
 from ai_artists import is_ai_artist, load_ai_artists
 from models import SongListItem, SongDetail, MetaResponse, BpmPoint, PlayLogCreate, SongServerCounterpart
@@ -87,98 +87,50 @@ def get_recent_songs():
 
 
 @router.get("/songs", response_model=list[SongListItem])
-def get_songs(include_removed: bool = False):
+def get_songs(request: Request, include_removed: bool = False):
     """전체 곡 목록 — 클라이언트 사이드 필터링용."""
     return kr_lists[int(include_removed)].response(
-        lambda artists: _load_songs(include_removed, artists), get_conn,
+        request, get_conn, lambda cur, artists, timing: _load_songs(cur, artists, timing, include_removed),
     )
 
 
-def _load_songs(include_removed, ai_artists):
-    with get_conn() as conn:
-        with conn.cursor() as cur:
-            play_counts = fetch_play_counts(cur)
-
-            cur.execute(
-                "SELECT song_id, AVG(level)::float, COUNT(*) "
-                "FROM perceived_difficulty GROUP BY song_id"
-            )
-            perceived: dict[int, tuple] = {r[0]: (r[1], r[2]) for r in cur.fetchall()}
-
-            cur.execute(
-                "SELECT song_id, COUNT(*)::int "
-                "FROM user_favorites GROUP BY song_id"
-            )
-            favorite_counts: dict[int, int] = {r[0]: r[1] for r in cur.fetchall()}
-
-            cur.execute(
-                "SELECT s.id, s.name, s.artist, s.level, s.bpm, s.real_bpm, "
-                "COALESCE(s.real_combo, s.combo) AS combo, "
-                "(s.real_combo IS NOT NULL AND s.real_combo > s.combo) AS combo_warning, "
-                "COALESCE(s.real_time, s.time) AS time, "
-                "s.change_bpm, s.youtube_url, s.stat, s.file_order, s.image, "
-                "COALESCE(xyx_match.xyx_name, '') AS xyx_name, "
-                "COALESCE(song_aliases.aliases, ARRAY[]::text[]) AS aliases, "
-                "COALESCE(artist_aliases.aliases, ARRAY[]::text[]) AS artist_aliases, "
-                "smgm.group_id AS same_music_group_id, "
-                "COALESCE(s.is_removed, FALSE) AS is_removed "
-                "FROM songs s "
-                "LEFT JOIN ("
-                "  SELECT song_id, array_agg(DISTINCT alias) AS aliases "
-                "  FROM song_aliases WHERE NULLIF(TRIM(alias), '') IS NOT NULL GROUP BY song_id"
-                ") song_aliases ON song_aliases.song_id = s.id "
-                "LEFT JOIN ("
-                "  SELECT artist, array_agg(DISTINCT alias) AS aliases "
-                "  FROM artist_aliases WHERE server = 'kr' AND NULLIF(TRIM(alias), '') IS NOT NULL "
-                "  GROUP BY artist"
-                ") artist_aliases ON artist_aliases.artist = s.artist "
-                "LEFT JOIN ("
-                "  SELECT l.kr_song_id, MIN(x.name) AS xyx_name "
-                "  FROM song_server_links l JOIN xyx_songs x ON x.id = l.xyx_song_id "
-                "  WHERE l.confidence = 100 AND x.is_removed IS NOT TRUE GROUP BY l.kr_song_id"
-                ") xyx_match ON xyx_match.kr_song_id = s.id "
-                "LEFT JOIN same_music_group_members smgm "
-                "  ON smgm.server = 'kr' AND smgm.song_id = s.id "
-                "WHERE (COALESCE(s.is_removed, FALSE) IS FALSE "
-                "  OR (%s AND s.game_release_date IS NOT NULL)) "
-                "ORDER BY s.stat DESC NULLS LAST, s.file_order DESC NULLS LAST",
-                (include_removed,),
-            )
-            rows = cur.fetchall()
-            youtube_view_data = load_youtube_view_data(cur)
-
-    songs = []
-    for row in rows:
-        sid, name, artist, level, bpm, real_bpm, combo, combo_warning, time_, change_bpm, yt_url, stat, file_order, image, xyx_name, aliases, artist_aliases, same_music_group_id, is_removed = row
-        p_avg, p_votes = perceived.get(sid, (None, 0))
-        songs.append(SongListItem(
-            id=sid,
-            name=name or "",
-            xyx_name=xyx_name or "",
-            artist=artist or "",
-            is_ai=is_ai_artist(artist, ai_artists),
-            level=float(level or 0),
-            bpm=float(bpm or 0),
-            real_bpm=float(real_bpm) if real_bpm is not None else None,
-            combo=int(combo or 0),
-            combo_warning=bool(combo_warning),
-            time=time_ or "",
-            youtube_url=yt_url or "",
-            is_new=bool(stat),
-            file_order=int(file_order or 0),
-            play_count=play_counts.get((name, artist), 0),
-            **youtube_view_fields_for_url(yt_url, youtube_view_data),
-            favorite_count=favorite_counts.get(sid, 0),
-            is_change=bool(change_bpm),
-            image=image or None,
-            user_level_avg=round(p_avg, 2) if p_avg is not None else None,
-            user_level_votes=int(p_votes),
-            aliases=list(aliases) if aliases else [],
-            artist_aliases=list(artist_aliases) if artist_aliases else [],
-            same_music_group_id=int(same_music_group_id) if same_music_group_id is not None else None,
-            is_removed=bool(is_removed),
-        ))
-    return songs
+def _load_songs(cur, artists, timing, include_removed):
+    cur.execute(
+        "SELECT s.id, s.name, s.artist, s.level::float, s.bpm::float, s.real_bpm::float, "
+        "COALESCE(s.real_combo, s.combo) AS combo, "
+        "(s.real_combo IS NOT NULL AND s.real_combo > s.combo) AS combo_warning, "
+        "COALESCE(s.real_time, s.time) AS time, "
+        "(s.change_bpm <> ''), s.youtube_url, s.stat, s.file_order, s.image, "
+        "COALESCE(xyx_match.xyx_name, '') AS xyx_name, "
+        "COALESCE(song_aliases.aliases, ARRAY[]::text[]) AS aliases, "
+        "COALESCE(artist_aliases.aliases, ARRAY[]::text[]) AS artist_aliases, "
+        "smgm.group_id AS same_music_group_id, "
+        "COALESCE(s.is_removed, FALSE) AS is_removed, "
+        "rating.average, rating.votes, fav.favorites "
+        "FROM songs s "
+        "LEFT JOIN ("
+        "  SELECT song_id, array_agg(DISTINCT alias) AS aliases "
+        "  FROM song_aliases WHERE NULLIF(TRIM(alias), '') IS NOT NULL GROUP BY song_id"
+        ") song_aliases ON song_aliases.song_id = s.id "
+        "LEFT JOIN ("
+        "  SELECT artist, array_agg(DISTINCT alias) AS aliases "
+        "  FROM artist_aliases WHERE server = 'kr' AND NULLIF(TRIM(alias), '') IS NOT NULL "
+        "  GROUP BY artist"
+        ") artist_aliases ON artist_aliases.artist = s.artist "
+        "LEFT JOIN ("
+        "  SELECT l.kr_song_id, MIN(x.name) AS xyx_name "
+        "  FROM song_server_links l JOIN xyx_songs x ON x.id = l.xyx_song_id "
+        "  WHERE l.confidence = 100 AND x.is_removed IS NOT TRUE GROUP BY l.kr_song_id"
+        ") xyx_match ON xyx_match.kr_song_id = s.id "
+        "LEFT JOIN same_music_group_members smgm "
+        "  ON smgm.server = 'kr' AND smgm.song_id = s.id "
+        f"{rating_joins()}"
+        "WHERE (COALESCE(s.is_removed, FALSE) IS FALSE "
+        "  OR (%s AND s.game_release_date IS NOT NULL)) "
+        "ORDER BY s.stat DESC NULLS LAST, s.file_order DESC NULLS LAST",
+        (include_removed,),
+    )
+    return catalog_rows(cur, artists, timing)
 
 
 @router.get("/songs/removed", response_model=list[SongListItem])

@@ -39,20 +39,15 @@ class AiArtistTests(unittest.TestCase):
                     cur = MagicMock()
                     registered = ["VALOFE", "New Artist"]
                     artists = [" valofe ", "New Artist", "MAZO"]
-                    if module is songs:
-                        rows = [(i, f"Song {i}", artist, 8, 160, None, 700, False,
-                                 "2:00", "", "", False, i, None, "", [], [], None)
-                                for i, artist in enumerate(artists, 1)]
-                    else:
-                        rows = [(i, f"Song {i}", "", artist, 8, 160, 700, None,
-                                 "2:00", "", "", False, i, None, [], [], None)
-                                for i, artist in enumerate(artists, 1)]
+                    rows = [(i, f"Song {i}", artist, 8, 160, None, 700, False,
+                             "2:00", "", "", False, i, None, "", [], [], None)
+                            for i, artist in enumerate(artists, 1)]
 
                     def execute(query, params=None):
                         if query == "SELECT artist_name FROM ai_artists":
                             cur.fetchall.return_value = [(name,) for name in registered]
                         elif "SELECT s.id, s.name" in query:
-                            cur.fetchall.return_value = [row + (False,) for row in rows] if "AS is_removed" in query else rows
+                            cur.fetchall.return_value = [row + (suffix.endswith("removed"), None, None, None) for row in rows] if "AS is_removed" in query else rows
                         else:
                             cur.fetchall.return_value = []
 
@@ -89,7 +84,7 @@ class AiArtistTests(unittest.TestCase):
         client = TestClient(app)
         cur = MagicMock()
         rows = [(1, "Song", "Artist", 8, 160, None, 700, False,
-                 "2:00", "", "", False, 1, None, "", [], [], None, True)]
+                 "2:00", "", "", False, 1, None, "", [], [], None, True, None, None, None)]
 
         def execute(query, params=None):
             if query == "SELECT artist_name FROM ai_artists":

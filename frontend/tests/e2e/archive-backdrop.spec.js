@@ -13,7 +13,7 @@ for (const archive of ['music','xyx']) {
     const width = testInfo.project.name.endsWith('768') ? 390 : testInfo.project.use.viewport.width
     await page.setViewportSize({ width, height: 900 })
     const mobile = width < (archive==='xyx' ? 1100 : 768)
-    let releaseImage, releaseCatalog
+    let releaseImage, releaseCatalog, catalogAccept
     const imageGate = new Promise(resolve => { releaseImage = resolve })
     const catalogGate = new Promise(resolve => { releaseCatalog = resolve })
     await page.route(`http://${host}/**`, async route => {
@@ -21,7 +21,11 @@ for (const archive of ['music','xyx']) {
       const pathname = url.pathname.replace('/api/xyx/', '/api/')
       if (pathname.startsWith('/api/')) {
         let json = []
-        if (pathname === '/api/songs') { await catalogGate; json = [song] }
+        if (pathname === '/api/songs') {
+          catalogAccept = route.request().headers().accept
+          await catalogGate
+          json = { columns: Object.fromEntries(Object.entries(song).map(([key, value]) => [key, [value]])) }
+        }
         else if (pathname === '/api/meta') json = { total_count: 1, level_min: 0.5, level_max: 12, bpm_min: 60, bpm_max: 400, top_artists: [] }
         else if (pathname === '/api/auth/me') json = { user: null }
         else if (pathname.endsWith('/admin-status')) json = { is_admin: false }
@@ -53,6 +57,7 @@ for (const archive of ['music','xyx']) {
       await image.decode()
     })
     await watcher.expectStable()
+    await expect.poll(() => catalogAccept).toBe('application/json; format=columns')
     releaseCatalog()
     await expect(page.locator(mobile ? '.mob-card' : '.tbl-row')).toHaveCount(1)
     await watcher.expectStable()

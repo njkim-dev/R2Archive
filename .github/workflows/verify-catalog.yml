@@ -35,3 +35,5 @@ jobs:
         env:
           LIVE_CATALOG: '1'
         run: npx playwright test --config=playwright.live.config.js catalog-performance.spec.js --reporter=line
+      - name: Check first reads and legacy compatibility
+        run: node frontend/scripts/measure-catalog.mjs --compact

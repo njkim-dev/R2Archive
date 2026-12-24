@@ -1,4 +1,10 @@
-from models import MetaResponse
+from collections import namedtuple
+
+from ai_artists import is_ai_artist
+from models import MetaResponse, SongListItem
+from youtube_views import load_youtube_view_data, youtube_view_data_for_url
+
+CatalogRow = namedtuple("CatalogRow", SongListItem.model_fields)
 
 
 def catalog_meta(cur, *, xyx=False):
@@ -31,13 +37,62 @@ def catalog_meta(cur, *, xyx=False):
     )
 
 
-def play_counts(cur, *, xyx=False, removed=False):
-    songs, plays = ("xyx_songs", "xyx_play_logs") if xyx else ("songs", "play_logs")
-    cur.execute(f"""
-        SELECT s.name, s.artist, SUM(p.plays)::bigint
-        FROM (SELECT song_id, COUNT(*) AS plays FROM {plays} GROUP BY song_id) p
-        JOIN {songs} s ON s.id = p.song_id
-        WHERE s.is_removed IS {"TRUE" if removed else "NOT TRUE"}
-        GROUP BY s.name, s.artist
-    """)
-    return {(name, artist): count for name, artist, count in cur.fetchall()}
+def rating_joins(*, xyx=False):
+    prefix = "xyx_" if xyx else ""
+    return f"""
+        LEFT JOIN (
+            SELECT song_id, AVG(level)::float AS average, COUNT(*) AS votes
+            FROM {prefix}perceived_difficulty GROUP BY song_id
+        ) rating ON rating.song_id = s.id
+        LEFT JOIN (
+            SELECT song_id, COUNT(*) AS favorites
+            FROM {prefix}user_favorites GROUP BY song_id
+        ) fav ON fav.song_id = s.id
+    """
+
+
+def catalog_rows(cur, artists, timing, *, xyx_fields=None, removed=False):
+    timing.mark("list")
+    rows = cur.fetchall()
+    timing.mark("fetch")
+    plays = "xyx_play_logs" if xyx_fields else "play_logs"
+    cur.execute(f"SELECT song_id, COUNT(*) FROM {plays} GROUP BY song_id")
+    by_id = dict(cur.fetchall())
+    timing.mark("plays")
+    videos = load_youtube_view_data(cur)
+    timing.mark("videos")
+
+    totals = {}
+    for row in rows:
+        sid, name, artist = row[:3]
+        if sid in by_id and bool(row[18]) == removed:
+            key = (name, artist)
+            totals[key] = totals.get(key, 0) + by_id[sid]
+
+    items = []
+    url_views = {}
+    ai_flags = {}
+    for (sid, name, artist, level, bpm, real_bpm, combo, warning, duration, change, url, stat, order,
+         image, counterpart, aliases, artist_aliases, group, is_removed, avg, votes, favorites) in rows:
+        if url not in url_views:
+            url_views[url] = youtube_view_data_for_url(url, videos)
+        views = url_views[url]
+        if artist not in ai_flags:
+            ai_flags[artist] = is_ai_artist(artist, artists)
+        if xyx_fields:
+            image, aliases, artist_aliases = xyx_fields(image, removed, counterpart, aliases, artist, artist_aliases)
+        items.append(CatalogRow(
+            id=sid, name=name or "", korea_name=(counterpart or "") if xyx_fields else "",
+            xyx_name="" if xyx_fields else (counterpart or ""), artist=artist or "",
+            is_ai=ai_flags[artist], level=float(level or 0), bpm=float(bpm or 0),
+            real_bpm=float(real_bpm) if real_bpm is not None else None, combo=int(combo or 0),
+            combo_warning=bool(warning), time=duration or "", youtube_url=url or "",
+            is_new=bool(stat), file_order=int(order or 0), play_count=totals.get((name, artist), 0),
+            youtube_view_count=views.count, youtube_view_count_only=views.youtube_only,
+            favorite_count=favorites or 0, is_change=bool(change), image=image or None,
+            user_level_avg=round(avg, 2) if avg is not None else None, user_level_votes=votes or 0,
+            aliases=aliases or [], artist_aliases=artist_aliases or [],
+            same_music_group_id=int(group) if group is not None else None, is_removed=bool(is_removed),
+        ))
+    timing.mark("rows")
+    return items

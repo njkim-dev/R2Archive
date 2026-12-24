@@ -1,3 +1,4 @@
+import { catalogAccept, decodeCatalog } from '../src/api/catalog.js'
 import assert from 'node:assert/strict'
 import { get } from 'node:https'
 import { gunzipSync } from 'node:zlib'
@@ -20,7 +21,8 @@ function measure(path, accept) {
           const body = Buffer.concat(parts)
           const raw = res.headers['content-encoding'] === 'gzip' ? gunzipSync(body) : body
           const data = JSON.parse(raw)
-          const count = Array.isArray(data) ? data.length : data.rows.length
+          const decoded = decodeCatalog(data)
+          const count = decoded.length
           assert(count > 0)
           const timing = res.headers['server-timing'] || '-'
           console.log('CATALOG', path, accept, 'rows', count, 'headers_ms', Math.round(first-start),
@@ -31,7 +33,12 @@ function measure(path, accept) {
               'distinct_urls', new Set(data.map(s => s.youtube_url)).size,
               'aliases', data.reduce((n,s) => n + s.aliases.length + s.artist_aliases.length, 0))
           }
-          resolve(data)
+          assert(decoded.every(s => !s.is_removed && typeof s.name === 'string' && Array.isArray(s.aliases)))
+          if (accept === catalogAccept) {
+            assert(data.columns && /cache;desc=(miss|hit)/.test(timing))
+            assert.equal(res.headers['content-encoding'], 'gzip')
+          } else assert(Array.isArray(data))
+          resolve(decoded)
         } catch (e) { reject(e) }
       })
     }).on('error', reject)
@@ -41,9 +48,15 @@ function measure(path, accept) {
 for (let round = 0; round < 3; round++) {
   if (round) await delay(9500)
   for (const path of ['songs', 'xyx/songs']) {
-    const format = compact && round !== 1 ? 'application/vnd.r2archive.catalog+json' : 'application/json'
-    const data = await measure(path, format)
-    if (compact && round !== 1) assert(Array.isArray(data.rows))
-    else assert(Array.isArray(data))
+    const data = await measure(path, compact ? catalogAccept : 'application/json')
+    if (compact && round === 2) {
+      const classic = await measure(path, 'application/json')
+      assert.deepEqual(data.map(s => s.id), classic.map(s => s.id))
+      for (let i = 0; i < data.length; i++) {
+        for (const field of ['name', 'artist', 'korea_name', 'xyx_name', 'level', 'bpm', 'aliases', 'artist_aliases']) {
+          assert.deepEqual(data[i][field], classic[i][field])
+        }
+      }
+    }
   }
 }

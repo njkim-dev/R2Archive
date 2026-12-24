@@ -6,6 +6,9 @@ from urllib.parse import parse_qs, urlparse
 
 
 _VIDEO_ID_RE = re.compile(r"^[A-Za-z0-9_-]{11}$")
+_COMMON_URL = re.compile(
+    r"https?://(?:(?:www\.)?youtube\.com/watch\?v=|youtu\.be/)([A-Za-z0-9_-]{11})"
+)
 _YOUTUBE_VIEW_ONLY_CHANNEL_IDS = frozenset(
     {
         "UCAR5Euqj20YJ1R3joEorAxA",  # R2 Music Box
@@ -20,10 +23,16 @@ class YoutubeViewData:
     youtube_only: bool = False
 
 
+_NO_VIEWS = YoutubeViewData()
+
+
 def extract_youtube_video_id(url: str | None) -> str | None:
     raw = (url or "").strip()
     if not raw:
         return None
+    common = _COMMON_URL.fullmatch(raw)
+    if common:
+        return common[1]
     if not re.match(r"^[A-Za-z][A-Za-z0-9+.-]*://", raw):
         raw = f"https://{raw}"
     try:
@@ -68,7 +77,7 @@ def youtube_view_data_for_url(
     data: dict[str, YoutubeViewData],
 ) -> YoutubeViewData:
     video_id = extract_youtube_video_id(url)
-    return data.get(video_id, YoutubeViewData()) if video_id else YoutubeViewData()
+    return data.get(video_id, _NO_VIEWS) if video_id else _NO_VIEWS
 
 
 def youtube_view_fields_for_url(

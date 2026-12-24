@@ -1,13 +1,16 @@
 from concurrent.futures import ThreadPoolExecutor
+import json
 from threading import Event
 import unittest
-from unittest.mock import Mock, patch
+from unittest.mock import MagicMock, Mock, patch
 
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
 from api_performance import ApiPerformance
-from catalog_cache import CatalogCache, kr_lists, kr_meta, xyx_list
+from catalog_cache import CatalogCache, SongCatalog, kr_lists, kr_meta, xyx_list
+from catalog_queries import CatalogRow
+from models import SongListItem
 
 
 class CacheTests(unittest.TestCase):
@@ -44,6 +47,37 @@ class CacheTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             cache.response(lambda: "invalid")
         self.assertEqual(cache.response(lambda: 3).body, b"3")
+
+    def test_catalog_shares_refresh_but_isolates_private_data_and_formats(self):
+        cache = SongCatalog()
+        connection = MagicMock()
+        plain = Mock(headers={})
+        columns = Mock(headers={"accept": cache.compact})
+
+        def make_rows(name):
+            item = SongListItem(id=1, name=name, artist="A", level=5, bpm=140.5, combo=20, time="2:00",
+                                youtube_url="", is_new=False, file_order=3, play_count=7)
+            return [CatalogRow(**item.model_dump())]
+
+        build = Mock(side_effect=lambda *_: make_rows("public"))
+        for first, second in [(columns, plain), (plain, columns)]:
+            cache.invalidate()
+            build.reset_mock()
+            original = cache.response(first, connection, build)
+            self.assertIn("cache;desc=miss", original.headers["server-timing"])
+            self.assertEqual(original.headers["vary"], "Accept")
+            private = cache.response(second, connection, lambda *_: make_rows("admin"), private=True)
+            self.assertIn(b"admin", private.body)
+            other = cache.response(second, connection, build)
+            self.assertIn("cache;desc=hit", other.headers["server-timing"])
+            self.assertNotIn(b"admin", other.body)
+            self.assertEqual(cache.response(first, connection, build).body, original.body)
+            classic = json.loads(cache.response(plain, connection, build).body)
+            table = json.loads(cache.response(columns, connection, build).body)["columns"]
+            self.assertEqual(classic, [{key: values[0] for key, values in table.items()}])
+            build.assert_called_once()
+        with patch("catalog_cache.load_ai_artists", return_value={"changed"}):
+            self.assertIn("cache;desc=miss", cache.response(plain, connection, build).headers["server-timing"])
 
     def test_route_template_only_and_invalidation_after_success(self):
         app = FastAPI()

@@ -3,9 +3,8 @@ from pathlib import Path
 
 from auth import get_current_user_id, require_admin, require_user_id
 from database import get_conn
-from catalog_queries import catalog_meta, play_counts as fetch_play_counts
+from catalog_queries import catalog_meta, catalog_rows, rating_joins
 from catalog_cache import xyx_list, xyx_meta
-from ai_artists import is_ai_artist, load_ai_artists
 from models import BpmPoint, MetaResponse, PlayLogCreate, SongDetail, SongListItem, SongServerCounterpart
 from rate_limit import limiter
 from youtube_views import load_youtube_view_data, youtube_view_fields_for_url
@@ -84,161 +83,81 @@ def _is_admin(cur, request: Request) -> bool:
     return bool(row and row[0])
 
 
-def _rows_to_song_items(
-    rows,
-    play_counts: dict[tuple, int],
-    youtube_view_data,
-    perceived: dict[int, tuple],
-    favorite_counts: dict[int, int],
-    *,
-    ai_artists: set[str],
-    removed: bool = False,
-) -> list[SongListItem]:
-    songs = []
-    for row in rows:
-        (
-            sid,
-            name,
-            korea_name,
-            artist,
-            level,
-            bpm,
-            combo,
-            real_bpm,
-            time_,
-            change_bpm,
-            yt_url,
-            stat,
-            file_order,
-            image,
-            aliases,
-            artist_aliases,
-            same_music_group_id,
-        ) = row
-        p_avg, p_votes = perceived.get(sid, (None, 0))
-        songs.append(
-            SongListItem(
-                id=sid,
-                name=name or "",
-                korea_name=korea_name or "",
-                artist=artist or "",
-                is_ai=is_ai_artist(artist, ai_artists),
-                level=float(level or 0),
-                bpm=float(bpm or 0),
-                real_bpm=float(real_bpm) if real_bpm is not None else None,
-                combo=int(combo or 0),
-                time=time_ or "",
-                youtube_url=yt_url or "",
-                is_new=bool(stat),
-                file_order=int(file_order or 0),
-                play_count=play_counts.get((name, artist), 0),
-                **youtube_view_fields_for_url(yt_url, youtube_view_data),
-                favorite_count=favorite_counts.get(sid, 0),
-                is_change=bool(change_bpm),
-                image=_xyx_image_path(image, fallback_to_korea=removed),
-                user_level_avg=round(p_avg, 2) if p_avg is not None else None,
-                user_level_votes=int(p_votes),
-                aliases=_song_aliases(korea_name, aliases),
-                artist_aliases=_artist_aliases(artist, artist_aliases),
-                same_music_group_id=int(same_music_group_id) if same_music_group_id is not None else None,
-                is_removed=removed,
-            )
-        )
-    return songs
-
-
-def _fetch_song_items(removed: bool = False, *, admin=False, ai_artists=None) -> list[SongListItem]:
-    where_sql = REMOVED_ALIAS_SQL if removed else ACTIVE_ALIAS_SQL
-    with get_conn() as conn:
-        with conn.cursor() as cur:
-            if ai_artists is None:
-                ai_artists = load_ai_artists(cur)
-            include_removed_korea_names = removed or admin
-            play_counts = fetch_play_counts(cur, xyx=True, removed=removed)
-            cur.execute(
-                """
-                WITH visible_korea_songs AS (
-                    SELECT l.xyx_song_id, ks.id AS kr_song_id, ks.name, ks.artist
-                    FROM song_server_links l
-                    JOIN songs ks ON ks.id = l.kr_song_id
-                    WHERE l.confidence = 100
-                      AND (COALESCE(ks.is_removed, FALSE) IS FALSE OR %s)
-                ),
-                visible_korea_names AS (
-                    SELECT xyx_song_id, MIN(name) AS korea_name
-                    FROM visible_korea_songs
-                    GROUP BY xyx_song_id
-                    HAVING COUNT(DISTINCT name) = 1
-                ),
-                combined_aliases AS (
-                    SELECT song_id AS xyx_song_id, alias
-                    FROM xyx_song_aliases
-                    UNION ALL
-                    SELECT vks.xyx_song_id, sa.alias
-                    FROM visible_korea_songs vks
-                    JOIN song_aliases sa ON sa.song_id = vks.kr_song_id
-                ),
-                combined_artist_aliases AS (
-                    SELECT s.id AS xyx_song_id, aa.alias
-                    FROM xyx_songs s
-                    JOIN artist_aliases aa
-                      ON aa.server = 'xyx'
-                     AND aa.artist = s.artist
-                    UNION ALL
-                    SELECT vks.xyx_song_id, vks.artist AS alias
-                    FROM visible_korea_songs vks
-                    WHERE NULLIF(TRIM(vks.artist), '') IS NOT NULL
-                    UNION ALL
-                    SELECT vks.xyx_song_id, aa.alias
-                    FROM visible_korea_songs vks
-                    JOIN artist_aliases aa
-                      ON aa.server = 'kr'
-                     AND aa.artist = vks.artist
-                )
-                SELECT s.id, s.name, vkn.korea_name, s.artist, s.level, s.bpm, s.combo, s.real_bpm,
-                       COALESCE(s.real_time, s.time) AS time,
-                       s.change_bpm, s.youtube_url, s.stat, s.file_order, s.image,
-                       COALESCE(array_agg(DISTINCT ca.alias) FILTER (
-                           WHERE NULLIF(TRIM(ca.alias), '') IS NOT NULL
-                       ), ARRAY[]::text[]) AS aliases,
-                       COALESCE(array_agg(DISTINCT caa.alias) FILTER (
-                           WHERE NULLIF(TRIM(caa.alias), '') IS NOT NULL
-                       ), ARRAY[]::text[]) AS artist_aliases,
-                       smgm.group_id AS same_music_group_id
-                FROM xyx_songs s
-                LEFT JOIN visible_korea_names vkn ON vkn.xyx_song_id = s.id
-                LEFT JOIN combined_aliases ca ON ca.xyx_song_id = s.id
-                LEFT JOIN combined_artist_aliases caa ON caa.xyx_song_id = s.id
-                LEFT JOIN same_music_group_members smgm
-                  ON smgm.server = 'xyx' AND smgm.song_id = s.id
-                """
-                f"WHERE {where_sql} "
-                "GROUP BY s.id, s.name, vkn.korea_name, s.artist, s.level, s.bpm, s.combo, s.real_bpm, "
-                "s.time, s.real_time, s.change_bpm, s.youtube_url, s.stat, s.file_order, s.image, smgm.group_id "
-                "ORDER BY s.stat DESC NULLS LAST, s.file_order DESC NULLS LAST",
-                (include_removed_korea_names,),
-            )
-            rows = cur.fetchall()
-            cur.execute(
-                "SELECT song_id, AVG(level)::float, COUNT(*) "
-                "FROM xyx_perceived_difficulty GROUP BY song_id"
-            )
-            perceived = {r[0]: (r[1], r[2]) for r in cur.fetchall()}
-            cur.execute(
-                "SELECT song_id, COUNT(*)::int "
-                "FROM xyx_user_favorites GROUP BY song_id"
-            )
-            favorite_counts = {r[0]: r[1] for r in cur.fetchall()}
-            youtube_view_data = load_youtube_view_data(cur)
-    return _rows_to_song_items(
-        rows,
-        play_counts,
-        youtube_view_data,
-        perceived,
-        favorite_counts,
-        ai_artists=ai_artists,
-        removed=removed,
+def _xyx_fields(image, removed, korea_name, aliases, artist, artist_aliases):
+    return (
+        _xyx_image_path(image, fallback_to_korea=removed),
+        _song_aliases(korea_name, aliases),
+        _artist_aliases(artist, artist_aliases),
     )
+
+
+def _fetch_song_items(cur, artists, timing, *, removed=False, admin=False):
+    where_sql = REMOVED_ALIAS_SQL if removed else ACTIVE_ALIAS_SQL
+    include_removed_korea_names = removed or admin
+    cur.execute(
+        """
+        WITH visible_korea_songs AS (
+            SELECT l.xyx_song_id, ks.id AS kr_song_id, ks.name, ks.artist
+            FROM song_server_links l
+            JOIN songs ks ON ks.id = l.kr_song_id
+            WHERE l.confidence = 100
+              AND (COALESCE(ks.is_removed, FALSE) IS FALSE OR %s)
+        ),
+        visible_korea_names AS (
+            SELECT xyx_song_id, MIN(name) AS korea_name
+            FROM visible_korea_songs
+            GROUP BY xyx_song_id
+            HAVING COUNT(DISTINCT name) = 1
+        ),
+        combined_aliases AS (
+            SELECT song_id AS xyx_song_id, alias
+            FROM xyx_song_aliases
+            UNION ALL
+            SELECT vks.xyx_song_id, sa.alias
+            FROM visible_korea_songs vks
+            JOIN song_aliases sa ON sa.song_id = vks.kr_song_id
+        ),
+        combined_artist_aliases AS (
+            SELECT s.id AS xyx_song_id, aa.alias
+            FROM xyx_songs s
+            JOIN artist_aliases aa
+              ON aa.server = 'xyx'
+             AND aa.artist = s.artist
+            UNION ALL
+            SELECT vks.xyx_song_id, vks.artist AS alias
+            FROM visible_korea_songs vks
+            WHERE NULLIF(TRIM(vks.artist), '') IS NOT NULL
+            UNION ALL
+            SELECT vks.xyx_song_id, aa.alias
+            FROM visible_korea_songs vks
+            JOIN artist_aliases aa
+              ON aa.server = 'kr'
+             AND aa.artist = vks.artist
+        )
+        SELECT s.id, s.name, s.artist, s.level::float, s.bpm::float, s.real_bpm::float, s.combo,
+               FALSE AS combo_warning, COALESCE(s.real_time, s.time) AS time,
+               (s.change_bpm <> ''), s.youtube_url, s.stat, s.file_order, s.image,
+               vkn.korea_name, ca.aliases, caa.aliases, smgm.group_id,
+               COALESCE(s.is_removed, FALSE) AS is_removed, rating.average, rating.votes, fav.favorites
+        FROM xyx_songs s
+        LEFT JOIN visible_korea_names vkn ON vkn.xyx_song_id = s.id
+        LEFT JOIN (
+            SELECT xyx_song_id, array_agg(DISTINCT alias ORDER BY alias) AS aliases
+            FROM combined_aliases WHERE NULLIF(TRIM(alias), '') IS NOT NULL GROUP BY xyx_song_id
+        ) ca ON ca.xyx_song_id = s.id
+        LEFT JOIN (
+            SELECT xyx_song_id, array_agg(DISTINCT alias ORDER BY alias) AS aliases
+            FROM combined_artist_aliases WHERE NULLIF(TRIM(alias), '') IS NOT NULL GROUP BY xyx_song_id
+        ) caa ON caa.xyx_song_id = s.id
+        LEFT JOIN same_music_group_members smgm
+          ON smgm.server = 'xyx' AND smgm.song_id = s.id
+        """
+        f"{rating_joins(xyx=True)}"
+        f"WHERE {where_sql} "
+        "ORDER BY s.stat DESC NULLS LAST, s.file_order DESC NULLS LAST",
+        (include_removed_korea_names,),
+    )
+    return catalog_rows(cur, artists, timing, xyx_fields=_xyx_fields, removed=removed)
 
 
 @router.get("/xyx/meta", response_model=MetaResponse)
@@ -257,14 +176,18 @@ def get_xyx_songs(request: Request):
         with get_conn() as conn, conn.cursor() as cur:
             admin = _is_admin(cur, request)
         if admin:
-            return _fetch_song_items(admin=True)
-    return xyx_list.response(lambda artists: _fetch_song_items(ai_artists=artists), get_conn)
+            return xyx_list.response(
+                request, get_conn, lambda *args: _fetch_song_items(*args, admin=True), private=True,
+            )
+    return xyx_list.response(request, get_conn, _fetch_song_items)
 
 
 @router.get("/xyx/songs/removed", response_model=list[SongListItem])
 def get_removed_xyx_songs(request: Request):
     require_admin(request)
-    return _fetch_song_items(removed=True)
+    return xyx_list.response(
+        request, get_conn, lambda *args: _fetch_song_items(*args, removed=True), private=True,
+    )
 
 
 @router.get("/xyx/songs/{song_id}", response_model=SongDetail)

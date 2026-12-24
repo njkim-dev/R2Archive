@@ -14,18 +14,20 @@ from zlib import compress
 import psycopg2
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
+from pydantic import TypeAdapter
 
 from benchmark_api import populate, songs, xyx_songs
 from catalog_cache import kr_lists, xyx_list
+from models import SongListItem
 
 elapsed = Counter()
-compact = 'application/vnd.r2archive.catalog+json'
+compact = 'application/json; format=columns'
 
 
 class TimedCursor(psycopg2.extensions.cursor):
     def execute(self, query, vars=None):
-        key = next((label for label in ('play_logs', 'perceived_difficulty', 'user_favorites',
-                                       'youtube_channel_videos', 'ai_artists', 'SELECT s.id, s.name')
+        key = next((label for label in ('SELECT s.id, s.name', 'play_logs', 'perceived_difficulty', 'user_favorites',
+                                       'youtube_channel_videos', 'ai_artists')
                     if label in query), 'other')
         self.stage = 'list' if key.startswith('SELECT') else key.split('_')[0]
         start = perf_counter()
@@ -83,10 +85,13 @@ def profile(client, path, viewer, accept, samples):
     data = response.json()
     if accept == compact:
         assert response.headers['content-type'].startswith(compact)
-        data = [dict(zip(data['columns'], row, strict=True)) for row in data['rows']]
+        columns = data['columns']
+        data = [dict(zip(columns, row, strict=True)) for row in zip(*columns.values(), strict=True)]
     assert isinstance(data, list) and data
+    assert all(set(item) == set(SongListItem.model_fields) for item in data)
+    TypeAdapter(list[SongListItem]).validate_python(data, strict=True)
     summary = {k: median(row[k] for row in stats[1:]) for k in stats[0]}
-    summary['p95'] = sorted(row['total'] for row in stats[1:])[int(.95*samples-.00001)]
+    summary['p95'] = sorted(row['total'] for row in stats[1:])[(95 * samples - 1) // 100]
     label = 'compact' if accept == compact else 'json'
     print(f'COLD {sys.argv[1]} {path} {viewer} {label} n={samples} rows={len(data)} '
           f'bytes={len(response.content)} compressed={len(compress(response.content, 5))}',

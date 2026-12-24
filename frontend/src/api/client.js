@@ -1,4 +1,5 @@
 import axios from 'axios'
+import { catalogAccept, decodeCatalog } from './catalog'
 import { getSessionId } from '../utils/helpers'
 import { apiPath, isXyxMode,ARCHIVE_BASE } from '../utils/serverMode'
 import { isAutomatedBrowser } from '../utils/analyticsTracking'
@@ -22,8 +23,9 @@ api.interceptors.response.use(
 )
 
 export const getSongs = (includeRemoved = false) => api.get(apiPath('/songs', '/xyx/songs'), {
+  headers: { Accept: catalogAccept },
   params: includeRemoved && !isXyxMode() ? { include_removed: true } : {},
-}).then(r => r.data)
+}).then(r => decodeCatalog(r.data))
 export const getRemovedSongs = () => api.get(apiPath('/songs/removed', '/xyx/songs/removed')).then(r => r.data)
 export const getMeta = () => api.get(apiPath('/meta', '/xyx/meta')).then(r => r.data)
 export const getPmangSongs = () => api.get('/pmang-songs').then(r => r.data)
