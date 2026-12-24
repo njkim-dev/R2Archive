@@ -21,7 +21,16 @@ from catalog_cache import kr_lists, xyx_list
 from models import SongListItem
 
 elapsed = Counter()
+plans = set()
 compact = 'application/json; format=columns'
+
+
+def print_plan(node, depth=0):
+    print('PLAN', '  '*depth + node['Node Type'], node.get('Relation Name', ''),
+          'rows', node['Plan Rows'], 'actual', node['Actual Rows'],
+          'loops', node['Actual Loops'], 'ms', node['Actual Total Time'])
+    for child in node.get('Plans', []):
+        print_plan(child, depth + 1)
 
 
 class TimedCursor(psycopg2.extensions.cursor):
@@ -30,6 +39,13 @@ class TimedCursor(psycopg2.extensions.cursor):
                                        'youtube_channel_videos', 'ai_artists')
                     if label in query), 'other')
         self.stage = 'list' if key.startswith('SELECT') else key.split('_')[0]
+        if self.stage == 'list' and (query, vars) not in plans:
+            plans.add((query, vars))
+            super().execute('EXPLAIN (ANALYZE, FORMAT JSON) ' + query, vars)
+            report = self.fetchone()[0][0]
+            print('PLAN', sys.argv[1], 'xyx' if 'visible_korea_songs' in query else 'kr',
+                  vars, report['Execution Time'], report.get('JIT', {}).get('Timing', {}))
+            print_plan(report['Plan'])
         start = perf_counter()
         super().execute(query, vars)
         elapsed[self.stage] += (perf_counter() - start) * 1000
@@ -117,7 +133,7 @@ def main():
             for path, viewer in [('songs', None), ('xyx/songs', None), ('songs?include_removed=true', None),
                                  ('xyx/songs', 1), ('xyx/songs', 2)]:
                 key = f'{path} {viewer}'
-                samples = 20 if viewer is None and '?' not in path else 3
+                samples = 20 if viewer in (None, 1) and '?' not in path else 3
                 results[key] = profile(client, path, viewer, 'application/json', samples)
                 if hasattr(xyx_list, 'compact'):
                     assert results[key] == profile(client, path, viewer, compact, samples)
