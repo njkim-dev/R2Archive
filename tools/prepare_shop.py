@@ -34,6 +34,12 @@ except ImportError:
     _native_tga = None
 
 
+try:
+    from r2_texture_native import read_md9 as _read_md9, transform as _transform, world_matrices as _worlds
+except ImportError:
+    _read_md9 = _transform = _worlds = None
+
+
 SCHEMA = 'shop-assets-v4-static-stand-m80-f0'
 SCRIPT_FILES = ['rnr_script/shop.txt', 'rnr_script/shop.bin', 'rnr_script/item.csv',
                 'rnr_script/pet.xml', 'rnr_script/growpet.xml', 'rnr_script/face.txt',
@@ -160,6 +166,7 @@ def parse_md9(path, resolver, allow_duplicate_names=False, allow_missing_texture
     for name in names:
         texture = resolver.texture(path, name)
         materials.append(texture)
+    table = _read_md9(data, offset, len(materials)) if _read_md9 else None
     count = struct.unpack_from('<I', data, offset)[0]
     offset += 4
     if not 0 < count < 400 or offset + count * 136 + 8 > len(data):
@@ -169,8 +176,8 @@ def parse_md9(path, resolver, allow_duplicate_names=False, allow_missing_texture
         start = offset + i * 136
         name = data[start:start + 32].split(b'\0')[0].decode('cp949')
         matrix = np.frombuffer(data, dtype='<f4', count=16, offset=start + 32).reshape(4, 4).astype(float)
-        nv, nf, material, parent = struct.unpack_from('<4i', data, start + 96)
-        if not (0 <= nv <= 65536 and 0 <= nf <= 200000 and 0 <= material < len(materials)
+        nv, nf, material, parent = table[i] if table is not None else struct.unpack_from('<4i', data, start + 96)
+        if table is None and not (0 <= nv <= 65536 and 0 <= nf <= 200000 and 0 <= material < len(materials)
                 and -1 <= parent < count and parent != i and np.isfinite(matrix).all()):
             raise ValueError('invalid bone geometry or parent')
         bones.append({'name': name, 'matrix': matrix, 'nv': nv, 'nf': nf,
@@ -184,7 +191,7 @@ def parse_md9(path, resolver, allow_duplicate_names=False, allow_missing_texture
     if vertex_count > 250000 or offset + vertex_count * 32 + sum(b['nf'] for b in bones) * 6 > len(data):
         raise ValueError('truncated geometry')
     vertices = np.frombuffer(data, dtype='<f4', count=vertex_count * 8, offset=offset).reshape(vertex_count, 8).copy()
-    if not np.isfinite(vertices).all() or (vertices.size and np.max(np.abs(vertices)) > 10000000):
+    if table is None and (not np.isfinite(vertices).all() or (vertices.size and np.max(np.abs(vertices)) > 10000000)):
         raise ValueError('invalid vertex values')
     offset += vertex_count * 32
     start = 0
@@ -193,7 +200,7 @@ def parse_md9(path, resolver, allow_duplicate_names=False, allow_missing_texture
         bone['vertices'] = vertices[start:start + nv]
         start += nv
         faces = np.frombuffer(data, dtype='<u2', count=nf * 3, offset=offset).reshape(nf, 3).copy()
-        if faces.size and faces.max() >= nv:
+        if table is None and faces.size and faces.max() >= nv:
             raise ValueError('face index out of bounds')
         offset += nf * 6
         bone['indices'] = faces
@@ -204,14 +211,7 @@ def bone_worlds(model, base=None, pose=None):
     model_bones = {b['name']: b for b in model['bones']}
     base_bones = {b['name']: b for b in base['bones']} if base else {}
     all_bones = {**base_bones, **model_bones}
-    worlds = {}
-
-    def world(name, active):
-        if name in worlds:
-            return worlds[name]
-        if name in active:
-            raise ValueError('cyclic bone hierarchy')
-        active = active | {name}
+    def local_and_parent(name):
         bone = all_bones[name]
         local = bone['matrix'].copy()
         if pose and name in base_bones:
@@ -229,6 +229,24 @@ def bone_worlds(model, base=None, pose=None):
             parent = model['bones'][bone['parent']]['name'] if bone['parent'] >= 0 else None
         else:
             parent = base['bones'][bone['parent']]['name'] if bone['parent'] >= 0 else None
+        return local, parent
+
+    if _worlds and all_bones:
+        indices = {name: i for i, name in enumerate(all_bones)}
+        locals_, parents = zip(*(local_and_parent(name) for name in all_bones))
+        data = _worlds([indices[p] if p else -1 for p in parents], np.asarray(locals_, dtype='<f8').tobytes(),
+                       pose.get('floor_offset', 0) if pose else 0)
+        return dict(zip(all_bones, np.frombuffer(data, dtype='<f8').reshape(-1, 4, 4), strict=True))
+
+    worlds = {}
+
+    def world(name, active):
+        if name in worlds:
+            return worlds[name]
+        if name in active:
+            raise ValueError('cyclic bone hierarchy')
+        active = active | {name}
+        local, parent = local_and_parent(name)
         worlds[name] = local @ world(parent, active) if parent else local
         return worlds[name]
 
@@ -248,11 +266,15 @@ def posed_meshes(model, base=None, pose=None):
         if not bone['nf']:
             continue
         matrix = worlds[bone['name']]
-        vertices = bone['vertices'].astype(float)
-        vertices[:, :3] = vertices[:, :3] @ matrix[:3, :3] + matrix[3, :3]
-        vertices[:, 3:6] = vertices[:, 3:6] @ matrix[:3, :3]
-        if not np.isfinite(vertices).all():
-            raise ValueError('invalid transformed vertices')
+        if _transform and bone['vertices'].dtype == np.dtype('<f4'):
+            data = _transform(bone['vertices'].tobytes(), matrix.astype('<f8', copy=False).tobytes())
+            vertices = np.frombuffer(data, dtype='<f8').reshape(-1, 8)
+        else:
+            vertices = bone['vertices'].astype(float)
+            vertices[:, :3] = vertices[:, :3] @ matrix[:3, :3] + matrix[3, :3]
+            vertices[:, 3:6] = vertices[:, 3:6] @ matrix[:3, :3]
+            if not np.isfinite(vertices).all():
+                raise ValueError('invalid transformed vertices')
         meshes.append({'name': bone['name'], 'vertices': vertices, 'indices': bone['indices'],
                        'texture_path': model['materials'][bone['material']],
                        'material_color': model.get('material_colors', [None] * len(model['materials']))[bone['material']]})

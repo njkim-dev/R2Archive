@@ -7,7 +7,7 @@ from pydantic import TypeAdapter
 from pydantic_core import to_json
 
 from ai_artists import load_ai_artists
-from models import SongListItem
+from models import MetaResponse, SongListItem
 from native_core import core
 
 

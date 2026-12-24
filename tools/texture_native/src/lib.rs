@@ -1,5 +1,7 @@
 mod catalog;
 mod images;
+mod md9;
+mod outfit;
 mod pmang;
 mod pose;
 mod scoring;
@@ -64,6 +66,10 @@ fn clear_magenta<'py>(
 #[pymodule]
 fn r2_texture_native(module: &Bound<'_, PyModule>) -> PyResult<()> {
     module.add_function(wrap_pyfunction!(clear_magenta, module)?)?;
+    module.add_class::<outfit::OutfitScores>()?;
+    module.add_function(wrap_pyfunction!(md9::read_md9, module)?)?;
+    module.add_function(wrap_pyfunction!(md9::transform, module)?)?;
+    module.add_function(wrap_pyfunction!(md9::world_matrices, module)?)?;
     module.add_class::<catalog::Catalog>()?;
     module.add_function(wrap_pyfunction!(catalog::catalog_rows, module)?)?;
     module.add_function(wrap_pyfunction!(pmang::pmang_json, module)?)?;
