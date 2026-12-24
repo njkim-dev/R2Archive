@@ -3,6 +3,11 @@ on:
   push:
     branches: ['native/**']
   workflow_dispatch:
+    inputs:
+      original:
+        description: Pre-optimization commit for the cold-read comparison
+        default: 3cf6111bae5d6ddd6befdc146b25ece85801db1c
+        type: string
 permissions:
   contents: read
 jobs:
@@ -19,18 +24,11 @@ jobs:
           python-version: '3.12'
       - name: Build Python extension
         run: |
-          cargo fmt --manifest-path tools/texture_native/Cargo.toml
+          cargo fmt --manifest-path tools/texture_native/Cargo.toml --check
           cargo check --locked --manifest-path tools/texture_native/Cargo.toml
           python -m pip wheel --no-deps --wheel-dir wheelhouse ./tools/texture_native
           python -m pip install --no-index --find-links wheelhouse r2-texture-native
           python -m pip install numpy pillow httpx pydantic
-      - if: always() && runner.os == 'Linux'
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
-        with:
-          name: rust-sources
-          path: |
-            tools/texture_native/Cargo.lock
-            tools/texture_native/src/*.rs
       - run: python tools/texture_native/check.py
       - run: python tools/texture_native/check_core.py
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
@@ -68,7 +66,7 @@ jobs:
           poetry install --only main --no-interaction
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
-          ref: 3cf6111bae5d6ddd6befdc146b25ece85801db1c
+          ref: ${{ inputs.original || '3cf6111bae5d6ddd6befdc146b25ece85801db1c' }}
           path: original
       - name: Build extension and check both engines
         working-directory: backend
