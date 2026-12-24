@@ -69,7 +69,7 @@ for(const width of [1440,390]){
      await page.goto(origin+'/music/rankings',{waitUntil:'domcontentloaded'})
      await page.goto(url,{waitUntil:'domcontentloaded'})
      await panel(page).waitFor()
-     if(width===390&&key!=='pm')await page.goBack()
+     if(width===390){await page.goBack();await panel(page).waitFor({state:'hidden'})}
      await page.goBack({waitUntil:'domcontentloaded'})
      await page.locator('.tbl-row:visible, .mob-rk-card:visible').first().waitFor()
    })

@@ -42,7 +42,7 @@ with psycopg2.connect(**DB_CONFIG) as conn, conn.cursor() as cur:
       CREATE TABLE xyx_category_members AS SELECT * FROM personal_category_members;
       CREATE TABLE song_practice_sections(id int,song_id int,start_seconds float,end_seconds float,description text,is_recommended bool,user_id int,created_at timestamp,recommended_at timestamp);
       ALTER TABLE records ADD youtube_url text,ADD youtube_title text,ADD memo text,ADD screenshot_filename text,ADD memo_public bool DEFAULT false,ADD is_play_video bool DEFAULT false;
-      CREATE TABLE xyx_play_videos AS SELECT * FROM records WHERE false;
+      CREATE TABLE xyx_play_videos AS SELECT NULL::text AS description,* FROM records WHERE false;
       ALTER TABLE song_server_links ADD match_source text, ADD updated_at timestamp;
       ALTER TABLE users ADD provider text DEFAULT 'naver', ADD default_visibility text DEFAULT 'public', ADD onboarded boolean DEFAULT TRUE,
           ADD created_at timestamptz DEFAULT now(), ADD show_screenshot bool DEFAULT false, ADD searchable text DEFAULT 'public';
