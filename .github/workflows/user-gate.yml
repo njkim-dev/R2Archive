@@ -5,6 +5,9 @@ on:
 permissions:
   contents: read
   packages: read
+defaults:
+  run:
+    shell: bash
 jobs:
   exercise:
     runs-on: ubuntu-latest
@@ -38,6 +41,9 @@ jobs:
       - name: Install Chromium
         if: always()
         run: cd frontend && npm ci && npx playwright install --with-deps chromium
+      - name: Scoped transport test with separate control and candidate
+        if: always()
+        run: bash qa/limits.sh
       - name: Chromium on released UI and API
         if: always()
         run: node qa/browser.mjs | tee proof/browser.txt

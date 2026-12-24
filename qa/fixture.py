@@ -18,7 +18,7 @@ with psycopg2.connect(**DB_CONFIG) as conn, conn.cursor() as cur:
     for p in ('','xyx_'):
         cur.execute(f"""
           ALTER TABLE {p}songs ADD game_index int, ADD game_delete_date date, ADD korea_name text;
-          UPDATE {p}songs SET game_index=id,image=NULL,youtube_url='';
+          UPDATE {p}songs SET game_index=id,image='rnr_image/album/'||(id/3)::text||'.jpg',youtube_url='';
           UPDATE {p}songs SET name='한글 星河 リズム C++ & (A)',level=8,stat=TRUE,change_bpm='59:142.25|60:171.5|61:189.5|120:120.25' WHERE id=75;
           ALTER TABLE {p}play_logs ADD played_at timestamp DEFAULT now(), ADD session_id text;
           ALTER TABLE {p}perceived_difficulty ALTER COLUMN level TYPE numeric, ADD id serial, ADD user_id int, ADD anon_id text,
@@ -33,7 +33,16 @@ with psycopg2.connect(**DB_CONFIG) as conn, conn.cursor() as cur:
       UPDATE songs SET name='PRIVATE-KR-CANARY',game_release_date=NULL WHERE id=23;
       INSERT INTO song_aliases VALUES (23,'HIDDEN-ALIAS-CANARY');
       UPDATE pmang_songs SET name='한글 星河 リズム C++ & (A)',level=8 WHERE id=75;
-      UPDATE pmang_songs SET youtube_url='', image=NULL;
+      UPDATE pmang_songs SET youtube_url='', level=level*2,image='pmang_image/album/'||(id/3)::text||'.jpg';
+      CREATE TABLE personal_categories(id int,name text,is_public bool,category_code text,created_at timestamp,owner_id int,allow_contributions bool,allow_edits bool);
+      CREATE TABLE xyx_categories AS SELECT * FROM personal_categories;
+      CREATE TABLE personal_category_songs(category_id int,song_id int,added_at timestamp);
+      CREATE TABLE xyx_category_songs AS SELECT * FROM personal_category_songs;
+      CREATE TABLE personal_category_members(category_id int,user_id int,role text);
+      CREATE TABLE xyx_category_members AS SELECT * FROM personal_category_members;
+      CREATE TABLE song_practice_sections(id int,song_id int,start_seconds float,end_seconds float,description text,is_recommended bool,user_id int,created_at timestamp,recommended_at timestamp);
+      ALTER TABLE records ADD youtube_url text,ADD youtube_title text,ADD memo text,ADD screenshot_filename text,ADD memo_public bool DEFAULT false,ADD is_play_video bool DEFAULT false;
+      CREATE TABLE xyx_play_videos AS SELECT * FROM records WHERE false;
       ALTER TABLE song_server_links ADD match_source text, ADD updated_at timestamp;
       ALTER TABLE users ADD provider text DEFAULT 'naver', ADD default_visibility text DEFAULT 'public', ADD onboarded boolean DEFAULT TRUE,
           ADD created_at timestamptz DEFAULT now(), ADD show_screenshot bool DEFAULT false, ADD searchable text DEFAULT 'public';
@@ -50,3 +59,10 @@ with psycopg2.connect(**DB_CONFIG) as conn, conn.cursor() as cur:
       CREATE TABLE pmang_records AS SELECT * FROM records WHERE false;
     """)
     print("synthetic data ready")
+
+from PIL import Image
+for sub in ('rnr_image','xyx/rnr_image','pmang_image'):
+    folder=Path('/app')/sub/'album'
+    folder.mkdir(parents=True,exist_ok=True)
+    for i in range(801):
+        Image.new('RGB',(96,96),(i*29%255,132,180)).save(folder/(str(i)+'.jpg'))

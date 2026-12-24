@@ -106,13 +106,16 @@ xyx_meta = CatalogCache(MetaResponse)
 
 
 def invalidate_catalog(route):
-    if route in ("/api/songs/{song_id}/play", "/api/songs/{song_id}/perceived",
+    if route in ("/api/songs/{song_id}/perceived", "/api/xyx/songs/{song_id}/perceived"):
+        for cache in (*kr_lists, xyx_list):
+            cache.invalidate()
+    elif route in ("/api/songs/{song_id}/play",
                  "/api/users/me/favorites/{song_id}"):
         for cache in kr_lists:
             cache.invalidate()
         if route.endswith("/play"):
             kr_meta.invalidate()
-    elif route in ("/api/xyx/songs/{song_id}/play", "/api/xyx/songs/{song_id}/perceived",
+    elif route in ("/api/xyx/songs/{song_id}/play",
                    "/api/users/me/xyx-favorites/{song_id}"):
         xyx_list.invalidate()
         if route.endswith("/play"):

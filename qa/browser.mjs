@@ -46,7 +46,7 @@ for(const width of [1440,390]){
    })
    const search=page.getByPlaceholder(/검색어 입력/).first()
    await step(tag+' search',async()=>{
-     for(const q of ['한글','星河','リズム','C++','  한글  ','(A)']){
+     for(const q of ['한글','星河','リズム','C++','  한글  ','C++ & (A)']){
         await search.fill('NO_SUCH_6969')
         await row(page).waitFor({state:'hidden'})
         const start=Date.now()
@@ -64,11 +64,12 @@ for(const width of [1440,390]){
      console.log('HASH',tag,new URL(url).hash)
      await shot(page,tag+'-detail')
      assert.ok(url.endsWith(key==='pm'?'#pmang-song=75':'#song=75'))
-     await page.locator('.m-close:visible, .mob-detail-back:visible').first().click()
+     await page.locator('.m-close:visible, .mob-detail-back:visible, .mob-detail [aria-label="뒤로"]:visible').first().click()
      await target(page).waitFor()
      await page.goto(origin+'/music/rankings',{waitUntil:'domcontentloaded'})
      await page.goto(url,{waitUntil:'domcontentloaded'})
      await panel(page).waitFor()
+     if(width===390&&key!=='pm')await page.goBack()
      await page.goBack({waitUntil:'domcontentloaded'})
      await page.locator('.tbl-row:visible, .mob-rk-card:visible').first().waitFor()
    })
