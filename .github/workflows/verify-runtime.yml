@@ -2,6 +2,7 @@ name: Packaged API verification
 on:
   push:
     branches: [validation/rust-release-20261225]
+    paths: [.github/workflows/verify-runtime.yml, tools/fixture_ci.py, tools/probe_ci.py]
 permissions:
   contents: read
   packages: read

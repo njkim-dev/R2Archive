@@ -1,0 +1,19 @@
+name: Rollout asset check
+on:
+  push:
+    branches: [validation/rust-release-20261225]
+    paths: [.github/workflows/check-assets.yml]
+permissions:
+  contents: read
+jobs:
+  observe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - name: Capture existing assets
+        run: node frontend/scripts/check-shop-rollout.mjs capture "$RUNNER_TEMP/assets.json"
+      - name: Verify existing and next URLs
+        run: node frontend/scripts/check-shop-rollout.mjs watch "$RUNNER_TEMP/assets.json" "58add3b656f80702b1d22c751826b010436c2d19"
