@@ -147,13 +147,13 @@ def _rows_to_song_items(
     return songs
 
 
-def _fetch_song_items(removed: bool = False, request: Request | None = None, ai_artists=None) -> list[SongListItem]:
+def _fetch_song_items(removed: bool = False, *, admin=False, ai_artists=None) -> list[SongListItem]:
     where_sql = REMOVED_ALIAS_SQL if removed else ACTIVE_ALIAS_SQL
     with get_conn() as conn:
         with conn.cursor() as cur:
             if ai_artists is None:
                 ai_artists = load_ai_artists(cur)
-            include_removed_korea_names = removed or (request is not None and _is_admin(cur, request))
+            include_removed_korea_names = removed or admin
             play_counts = fetch_play_counts(cur, xyx=True, removed=removed)
             cur.execute(
                 """
@@ -254,14 +254,17 @@ def _load_meta():
 @router.get("/xyx/songs", response_model=list[SongListItem])
 def get_xyx_songs(request: Request):
     if get_current_user_id(request) is not None:
-        return _fetch_song_items(request=request)
+        with get_conn() as conn, conn.cursor() as cur:
+            admin = _is_admin(cur, request)
+        if admin:
+            return _fetch_song_items(admin=True)
     return xyx_list.response(lambda artists: _fetch_song_items(ai_artists=artists), get_conn)
 
 
 @router.get("/xyx/songs/removed", response_model=list[SongListItem])
 def get_removed_xyx_songs(request: Request):
     require_admin(request)
-    return _fetch_song_items(removed=True, request=request)
+    return _fetch_song_items(removed=True)
 
 
 @router.get("/xyx/songs/{song_id}", response_model=SongDetail)

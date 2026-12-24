@@ -215,7 +215,7 @@ const useStore = create((set, get) => ({
         getMeta(),
         getPersonalCategoryFilters().catch(() => []),
       ])
-      if ((get().removedMode !== 'exclude') !== includeRemoved) return false
+      if ((get().removedMode !== 'exclude') !== includeRemoved) return initial ? get().loadCatalog() : false
       const filters = normalizeDetailedFilters(get(), meta)
       if (filters.personalCategoryId != null && !personalCategoryFilters.some(category => Number(category.id) === filters.personalCategoryId)) {
         filters.personalCategoryId = null
@@ -231,7 +231,8 @@ const useStore = create((set, get) => ({
       })
       return true
     } catch (err) {
-      if (!initial || (get().removedMode !== 'exclude') !== includeRemoved) return false
+      if (!initial) return false
+      if ((get().removedMode !== 'exclude') !== includeRemoved) return get().loadCatalog()
       const detail = err?.response?.data?.detail
       set({
         loading: false,

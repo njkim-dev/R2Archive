@@ -1,4 +1,5 @@
 import { useRef, useCallback, useMemo, useEffect } from 'react'
+import { useShallow } from 'zustand/react/shallow'
 import { FixedSizeList } from 'react-window'
 import AutoSizer from 'react-virtualized-auto-sizer'
 import useStore from '../store/useStore'
@@ -79,7 +80,13 @@ export default function SongsTable({
   showCategoryLabels = false,
   onOriginalBpmAvailabilityChange,
 }) {
-  const { sort, setSort, openModal, search, quick, user, favorites, toggleFavorite, isAdmin, modalOpen, modalSong, showOriginalBpm, showSongCategories, personalCategoryFilters } = useStore()
+  const { setSort, openModal, toggleFavorite } = useStore.getState()
+  const { sort, search, quick, user, favorites, isAdmin, modalOpen, modalSong, showOriginalBpm,
+    showSongCategories, personalCategoryFilters } = useStore(useShallow(s => ({
+    sort: s.sort, search: s.search, quick: s.quick, user: s.user, favorites: s.favorites,
+    isAdmin: s.isAdmin, modalOpen: s.modalOpen, modalSong: s.modalSong, showOriginalBpm: s.showOriginalBpm,
+    showSongCategories: s.showSongCategories, personalCategoryFilters: s.personalCategoryFilters,
+  })))
   const canFav = !!user
   const showKoreaName = isXyxMode()
   const effectiveSort = quick === 'popular' ? { key: 'play_count', dir: 'desc' } : sort

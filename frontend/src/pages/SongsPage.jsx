@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { useShallow } from 'zustand/react/shallow'
 import useStore from '../store/useStore'
 import { filterSongs, sortSongs } from '../utils/helpers'
 import Sidebar from '../components/Sidebar'
@@ -70,15 +71,25 @@ export default function SongsPage() {
   const isMobile = useMobile(isXyxMode() ? 1100 : 768)
   const [originalBpmAvailable, setOriginalBpmAvailable] = useState(false)
   const [removedSearchSongs, setRemovedSearchSongs] = useState(null)
+  const { setCategoryDirect, setQuick, openMobileSheet, loadCatalog } = useStore.getState()
   const {
     songs, search, searchMode, excludeSearch, levelMin, levelMax, bpmMin, bpmMax,
     category, quick, flagNew, flagVariants, flagFavorite, flagMyPlayed,
     artists, sort, favorites, played, playedAll, aiMode, listenOnly, removedMode,
     personalCategoryId, personalCategoryFilters,
-    meta, setCategoryDirect, setQuick, openMobileSheet, isAdmin, modalOpen,
-    loading, error, loadCatalog, showMyPerceived,
+    meta, isAdmin, modalOpen, loading, error, showMyPerceived,
     authLoaded, adminLoaded, user,
-  } = useStore()
+  } = useStore(useShallow(s => ({
+    songs: s.songs, search: s.search, searchMode: s.searchMode, excludeSearch: s.excludeSearch,
+    levelMin: s.levelMin, levelMax: s.levelMax, bpmMin: s.bpmMin, bpmMax: s.bpmMax,
+    category: s.category, quick: s.quick, flagNew: s.flagNew, flagVariants: s.flagVariants,
+    flagFavorite: s.flagFavorite, flagMyPlayed: s.flagMyPlayed, artists: s.artists, sort: s.sort,
+    favorites: s.favorites, played: s.played, playedAll: s.playedAll, aiMode: s.aiMode,
+    listenOnly: s.listenOnly, removedMode: s.removedMode, personalCategoryId: s.personalCategoryId,
+    personalCategoryFilters: s.personalCategoryFilters, meta: s.meta, isAdmin: s.isAdmin,
+    modalOpen: s.modalOpen, loading: s.loading, error: s.error, showMyPerceived: s.showMyPerceived,
+    authLoaded: s.authLoaded, adminLoaded: s.adminLoaded, user: s.user,
+  })))
   const effectiveExcludeSearch = !isMobile && excludeSearch
   const myPerceived = useMyPerceivedLevels(!isMobile && !isXyxMode() && showMyPerceived)
   const personalCategorySongIds = useMemo(

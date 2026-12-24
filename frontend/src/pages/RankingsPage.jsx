@@ -5,7 +5,7 @@ import useStore from '../store/useStore'
 import useRankingsStore from '../store/useRankingsStore'
 import useGroupsStore from '../store/useGroupsStore'
 import { lookupRankingUser } from '../api/client'
-import { matchSong } from '../utils/helpers'
+import { songMatcher } from '../utils/helpers'
 import RankingsSidebar from '../components/rankings/RankingsSidebar'
 import RankingsTopBar from '../components/rankings/RankingsTopBar'
 import RankingsTable from '../components/rankings/RankingsTable'
@@ -191,7 +191,8 @@ export default function RankingsPage() {
     if (flagRanked || quick === 'ranked') out = out.filter(r => r.top != null)
 
     if (searchMode === 'song' && search.trim()) {
-      out = out.filter(r => matchSong(r.song, search))
+      const matches = songMatcher(search)
+      out = out.filter(r => matches(r.song))
     }
 
     out.sort((a, b) => compareRows(a, b, sort.key, sort.dir))

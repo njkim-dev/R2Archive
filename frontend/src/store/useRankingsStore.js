@@ -124,8 +124,10 @@ const useRankingsStore = create((set, get) => ({
   },
 
   fetchMyRecords: async () => {
+    const viewerId = get().viewerId
     try {
       const data = await getMyRecords()
+      if (get().viewerId !== viewerId) return
       const records = data.records || []
       set({
         myRecords: records,
@@ -133,6 +135,7 @@ const useRankingsStore = create((set, get) => ({
         myManualBySong: bestRecordsBySong(records, get().editSpeed, true),
       })
     } catch {
+      if (get().viewerId !== viewerId) return
       set({ myRecords: [], myRecordsBySong: new Map(), myManualBySong: new Map() })
     }
   },

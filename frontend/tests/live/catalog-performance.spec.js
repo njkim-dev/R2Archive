@@ -1,0 +1,67 @@
+import { test, expect } from '@playwright/test'
+
+test.use({ extraHTTPHeaders: { 'X-R2Archive-Test': '1', 'Cache-Control': 'no-cache' } })
+test.skip(!process.env.LIVE_CATALOG, 'Run with the catalog rollout workflow')
+
+test('health and public catalog response consistency', async ({ request }, info) => {
+  test.skip(info.project.name !== 'live-1440')
+  async function get(path) {
+    const start = performance.now()
+    const response = await request.get('/api/' + path)
+    expect(response.status(), path).toBe(200)
+    console.log(path, Math.round(performance.now() - start), 'ms')
+    return response.json()
+  }
+  expect((await get('health/live')).status).toBe('ok')
+  expect((await get('health/ready')).status).toBe('ready')
+  for (const prefix of ['', 'xyx/']) {
+    const meta = await get(prefix + 'meta')
+    const songs = await get(prefix + 'songs')
+    expect(songs.length).toBeGreaterThan(0)
+    expect(songs).toHaveLength(meta.total_count)
+    expect(songs.some(song => song.is_removed)).toBe(false)
+    expect(songs.filter(s => s.is_change)).toHaveLength(meta.change_count)
+    expect(songs.filter(s => s.is_new)).toHaveLength(meta.new_count)
+    const again = await get(prefix + 'songs')
+    expect(again.map(s => s.id)).toEqual(songs.map(s => s.id))
+    const denied = await request.get('/api/' + prefix + 'songs/removed')
+    expect([401, 403]).toContain(denied.status())
+    if (!prefix) {
+      const combined = await get('songs?include_removed=true')
+      expect(combined.filter(s => !s.is_removed)).toHaveLength(songs.length)
+      expect(combined.some(s => s.is_removed)).toBe(true)
+    }
+  }
+  for (const speed of ['all', 'normal', 'fast', 'ultra']) {
+    const rows = await get('rankings/songs?speed=' + speed)
+    if (speed === 'all') expect(rows.length).toBeGreaterThan(0)
+    expect(new Set(rows.map(r => r.song_id)).size).toBe(rows.length)
+    expect(rows.every(r => r.total_records > 0 && r.top.visibility === 'public' && !r.top.is_mine &&
+      r.group_top === null && (speed === 'all' || r.top.speed === speed))).toBe(true)
+  }
+})
+
+test('music pages render rows and load detail on demand', async ({ page }) => {
+  const errors = []
+  page.on('pageerror', e => errors.push(e.message))
+  for (const path of ['/music/', '/xyx/']) {
+    const start = performance.now()
+    await page.goto(path, { waitUntil: 'domcontentloaded' })
+    const row = page.locator('[data-song-id]:visible').first()
+    await expect(row).toBeVisible({ timeout: 20000 })
+    console.log('Visible catalog row', path, Math.round(performance.now() - start), 'ms')
+    expect(await page.evaluate(() => performance.getEntriesByType('resource').some(e =>
+      e.name.includes('/assets/SongModal-')))).toBe(false)
+    const id = await row.getAttribute('data-song-id')
+    const detail = page.waitForResponse(r => new URL(r.url()).pathname.endsWith('/songs/' + id))
+    await row.click()
+    expect((await detail).status()).toBe(200)
+    await expect(page.locator('.m-close:visible, .mob-detail.open:visible').first()).toBeVisible()
+  }
+  await page.goto('/music/rankings', { waitUntil: 'domcontentloaded' })
+  await expect(page.locator('.tbl-row:visible, .mob-rk-card:visible').first()).toBeVisible({ timeout: 20000 })
+  const response = page.waitForResponse(r => r.url().includes('rankings/songs') && r.url().includes('speed=normal'))
+  await page.getByRole('button', { name: '보통만 보기' }).click()
+  expect((await response).status()).toBe(200)
+  expect(errors).toEqual([])
+})

@@ -81,7 +81,7 @@ export function timeToSec(t) {
 
 import Fuse from 'fuse.js'
 
-const _fuseCache = new Map()
+const _fuseCache = new WeakMap()
 const SEARCH_NORMALIZE_RE = /[^\p{L}\p{N}]+/gu
 
 export function normalizeSearchText(value) {
@@ -100,9 +100,13 @@ function getSearchTerms(value) {
     })
 }
 
-function getFuse(songs, mode = 'both') {
-  const cached = _fuseCache.get(mode)
-  if (cached && cached.songs === songs) return cached.fuse
+function searchIndex(songs, mode = 'both') {
+  let indexes = _fuseCache.get(songs)
+  if (!indexes) {
+    indexes = new Map()
+    _fuseCache.set(songs, indexes)
+  }
+  if (indexes.has(mode)) return indexes.get(mode)
   const nameKeys = ['name', 'korea_name', 'xyx_name', 'aliases']
   const keys = mode === 'name' ? nameKeys
              : mode === 'artist' ? ['artist', 'artist_aliases']
@@ -118,8 +122,9 @@ function getFuse(songs, mode = 'both') {
       return typeof val === 'string' ? normalizeSearchText(val) : val
     },
   })
-  _fuseCache.set(mode, { songs, fuse })
-  return fuse
+  const index = { fuse, last: null }
+  indexes.set(mode, index)
+  return index
 }
 
 function passesFilters(s, { levelMin, levelMax, bpmMin, bpmMax, category, quick, artists, favorites, played, flagNew, flagVariants, flagFavorite, flagMyPlayed, aiMode, listenOnly, removedMode, personalCategoryId, personalCategorySongIds }) {
@@ -151,83 +156,56 @@ function passesFilters(s, { levelMin, levelMax, bpmMin, bpmMax, category, quick,
 
 // 곡명, 연결 서버 곡명, 아티스트와 별칭을 같은 규칙으로 검색한다.
 export function matchSong(song, query) {
+  return matchesTerms(song, getSearchTerms(query))
+}
+
+export function songMatcher(query) {
   const terms = getSearchTerms(query)
-  if (!terms.length) return false
-  const nameFields = [song.name, song.korea_name, song.xyx_name]
-  if (nameFields.some(value => {
-    const norm = normalizeSearchText(value)
-    return norm && terms.some(term => norm.includes(term))
-  })) return true
-  const artistNorm = normalizeSearchText(song.artist)
-  if (terms.some(term => artistNorm.includes(term))) return true
-  for (const a of (song.artist_aliases || [])) {
-    const aliasNorm = normalizeSearchText(a)
-    if (terms.some(term => aliasNorm.includes(term))) return true
+  return song => matchesTerms(song, terms)
+}
+
+function matchesTerms(song, terms, mode = 'both') {
+  const contains = value => {
+    const normalized = normalizeSearchText(value)
+    return terms.some(term => normalized.includes(term))
   }
-  for (const a of (song.aliases || [])) {
-    const aliasNorm = normalizeSearchText(a)
-    if (terms.some(term => aliasNorm.includes(term))) return true
+  return (mode !== 'artist' && (contains(song.name) || contains(song.korea_name) ||
+    contains(song.xyx_name) || song.aliases?.some(contains))) ||
+    (mode !== 'name' && (contains(song.artist) || song.artist_aliases?.some(contains))) || false
+}
+
+function searchCatalog(songs, mode, terms) {
+  const index = searchIndex(songs, mode)
+  const key = terms.join(',')
+  if (index.last?.key === key) return index.last
+  const exact = songs.filter(song => matchesTerms(song, terms, mode))
+  const matched = new Set(exact.map(song => song.id))
+  const fuzzy = []
+  for (const term of terms) {
+    for (const { item } of index.fuse.search(term)) {
+      if (matched.has(item.id)) continue
+      matched.add(item.id)
+      fuzzy.push(item)
+    }
   }
-  return false
+  index.last = { key, exact, fuzzy, matched }
+  return index.last
 }
 
 export function filterSongs(songs, filters) {
-  const { search, searchMode = 'both', quick, excludeSearch = false } = filters
+  const { search, searchMode = 'both', excludeSearch = false } = filters
   const searchTerms = getSearchTerms(search)
 
   if (!searchTerms.length) {
     return { exact: songs.filter(s => passesFilters(s, filters)), fuzzy: [] }
   }
 
-  const exactSet = new Set()
-  const exact = []
-
-  const matchName = searchMode === 'both' || searchMode === 'name'
-  const matchArtist = searchMode === 'both' || searchMode === 'artist'
-
-  songs.forEach(s => {
-    if (!passesFilters(s, filters)) return
-    const nameNorm = normalizeSearchText(s.name)
-    const koreaNameNorm = normalizeSearchText(s.korea_name)
-    const xyxNameNorm = normalizeSearchText(s.xyx_name)
-    const artistNorm = normalizeSearchText(s.artist)
-    const aliasMatch = matchName && (s.aliases || []).some(a => {
-      const aliasNorm = normalizeSearchText(a)
-      return searchTerms.some(term => aliasNorm.includes(term))
-    })
-    const artistAliasMatch = matchArtist && (s.artist_aliases || []).some(a => {
-      const aliasNorm = normalizeSearchText(a)
-      return searchTerms.some(term => aliasNorm.includes(term))
-    })
-    const nameHit = matchName && searchTerms.some(term =>
-      nameNorm.includes(term) || koreaNameNorm.includes(term) || xyxNameNorm.includes(term)
-    )
-    const artistHit = matchArtist && searchTerms.some(term => artistNorm.includes(term))
-    if (nameHit || artistHit || aliasMatch || artistAliasMatch) {
-      exact.push(s)
-      exactSet.add(s.id)
-    }
-  })
-
-  const fuse = getFuse(songs, searchMode)
-  const fuzzySet = new Set()
-  let fuzzy = []
-  searchTerms.forEach(term => {
-    fuse.search(term).forEach(({ item }) => {
-      if (exactSet.has(item.id) || fuzzySet.has(item.id) || !passesFilters(item, filters)) return
-      fuzzy.push(item)
-      fuzzySet.add(item.id)
-    })
-  })
-
+  const { exact, fuzzy, matched } = searchCatalog(songs, searchMode, searchTerms)
+  const include = song => passesFilters(song, filters)
   if (excludeSearch) {
-    const remaining = songs.filter(s =>
-      !exactSet.has(s.id) && !fuzzySet.has(s.id) && passesFilters(s, filters)
-    )
-    return { exact: remaining, fuzzy: [] }
+    return { exact: songs.filter(song => !matched.has(song.id) && include(song)), fuzzy: [] }
   }
-
-  return { exact, fuzzy }
+  return { exact: exact.filter(include), fuzzy: fuzzy.filter(include) }
 }
 
 export function sortSongs(songs, sort, myPerceivedLevels = null) {
