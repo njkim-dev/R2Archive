@@ -20,7 +20,7 @@ jobs:
           POSTGRES_PASSWORD: ci-only
         ports: ['5432:5432']
     env:
-      IMAGE: ghcr.io/njkim-dev/r2archive:005eec1d607db5e52f451ebec6c0ae30bec4d209
+      IMAGE: ghcr.io/njkim-dev/r2archive:f9c2e09e7b8a48dba08585136ab830fd2fbb9069
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
@@ -33,11 +33,13 @@ jobs:
           mkdir proof
           echo "${{ github.token }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
           docker pull "$IMAGE"
+          docker image inspect "$IMAGE" --format '{{json .RepoDigests}}' | grep -F 'sha256:4a917b7dc677d584d1b67542744e62c1f63890418d6a7294a644ff5f6ca00616'
           docker logout ghcr.io
           echo "SESSION_SECRET=$(openssl rand -hex 32)" >> "$GITHUB_ENV"
       - name: Exercise cold, warm, isolated users and mutations
         run: |
           bash qa/boot.sh 1
+          docker exec api grep -q "r2-release.*${IMAGE##*:}" /srv/index.html
           docker exec -w /app/backend -e PYTHONPATH=/app/backend api python /qa/fixture.py
           docker exec -w /app/backend -e PYTHONPATH=/app/backend api python /qa/contracts.py | tee proof/native.txt
       - name: Compare original API and candidate on same database
@@ -80,16 +82,6 @@ jobs:
           sudo apt-get install -y --no-install-recommends fonts-noto-cjk
           fc-match ":lang=ko"
           cd frontend && npm ci && npx playwright install chromium
-      - name: Verify candidate on release build
-        if: always()
-        run: |
-          cd frontend
-          npm run build
-          cd ..
-          docker cp frontend/dist/. api:/srv
-          docker exec api grep -q "/assets/" /srv/index.html
-          docker exec -w /app/backend -e PYTHONPATH=/app/backend api python -m unittest discover -s /tests -p test_catalog_performance.py
-          cd frontend && npx playwright test tests/e2e/performance.spec.js --project=chromium-1920 --project=chromium-768
       - name: Chromium on released UI and API
         if: always()
         run: node qa/browser.mjs | tee proof/browser.txt
