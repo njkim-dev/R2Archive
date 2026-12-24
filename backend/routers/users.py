@@ -279,10 +279,13 @@ _MANUAL_CAPACITY = WorkCapacity(2)
 
 
 async def _verify_youtube_url(url: str, client: httpx.AsyncClient) -> tuple[bool, str | None]:
+    video_id = _extract_video_id(url)
+    if not video_id:
+        return False, None
     try:
         response = await client.get(
             "https://www.youtube.com/oembed",
-            params={"url": url, "format": "json"},
+            params={"url": f"https://www.youtube.com/watch?v={video_id}", "format": "json"},
         )
         if response.status_code != 200:
             return False, None

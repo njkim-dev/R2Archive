@@ -1,0 +1,1 @@
+SELECT (CASE WHEN i.category IN ('105','205','305','405') THEN 'accessory' WHEN i.category = '1007' THEN 'summon' ELSE i.slot END) slot,i.item_id::bigint FROM shop_character_items ci JOIN shop_items i ON i.item_id=ci.item_id AND i.revision=$1 WHERE ci.character_id=$2::bigint AND i.sex IN ($3,'common') ORDER BY ci.created_at,i.item_id

@@ -1,0 +1,1 @@
+DELETE FROM shop_favorites WHERE user_id=$1 AND ($2::text IS NULL OR EXISTS(SELECT 1 FROM shop_items i WHERE i.item_id=shop_favorites.item_id AND (CASE WHEN i.category IN ('105','205','305','405') THEN 'accessory' WHEN i.category = '1007' THEN 'summon' ELSE i.slot END)=$2)) RETURNING item_id::text

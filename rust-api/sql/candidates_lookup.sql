@@ -1,0 +1,1 @@
+SELECT p.id, p.name, p.artist, p.level, p.bpm, p.bpm_max, p.bpm_display, p.combo, p.image, p.game_index, p.youtube_url, COALESCE(f.favorite_count, 0) AS favorite_count FROM pmang_songs p LEFT JOIN ( SELECT song_id, COUNT(*)::int AS favorite_count FROM pmang_favorites GROUP BY song_id ) f ON f.song_id = p.id ORDER BY p.game_index

@@ -1,8 +1,7 @@
+import { getSessionId } from '../utils/helpers'
 import { api } from './catalogEntry'
 export { getSongs, getMeta, getPersonalCategoryFilters } from './catalogEntry'
-import { getSessionId } from '../utils/helpers'
 import { apiPath, isXyxMode,ARCHIVE_BASE } from '../utils/serverMode'
-import { isAutomatedBrowser } from '../utils/analyticsTracking'
 
 
 export const getRemovedSongs = () => api.get(apiPath('/songs/removed', '/xyx/songs/removed')).then(r => r.data)
@@ -15,7 +14,6 @@ export const getMyPmangFavorites = () => api.get('/users/me/pmang-favorites').th
 export const addPmangFavorite = (id) => api.post(`/users/me/pmang-favorites/${id}`).then(r => r.data)
 export const removePmangFavorite = (id) => api.delete(`/users/me/pmang-favorites/${id}`).then(r => r.data)
 export const getSong = (id) => api.get(apiPath(`/songs/${id}`, `/xyx/songs/${id}`)).then(r => r.data)
-export const logPlay = (id) => api.post(apiPath(`/songs/${id}/play`, `/xyx/songs/${id}/play`), { session_id: getSessionId() }).catch(() => {})
 
 export const getComments = (id) =>
   api.get(apiPath(`/songs/${id}/comments`, `/xyx/songs/${id}/comments`)).then(r => r.data)
@@ -50,8 +48,7 @@ export const uploadRecordScreenshot = (recordId, file) => {
 export const getMyPerceivedLevels = () => api.get('/songs/perceived/mine').then(r => r.data)
 export const getPerceivedStats = (id, anonId) =>
   api.get(apiPath(`/songs/${id}/perceived/stats`, `/xyx/songs/${id}/perceived/stats`), {
-    // 로그인 사용자의 익명 ID는 URL에 노출하지 않는다.
-    params: anonId ? { anon_id: anonId } : {},
+    headers: anonId ? { 'X-Vote-Key': anonId } : {},
   }).then(r => r.data)
 export const submitPerceived = (id, body) =>
   api.post(apiPath(`/songs/${id}/perceived`, `/xyx/songs/${id}/perceived`), body).then(r => r.data)
@@ -59,6 +56,8 @@ export const updatePerceived = (id, body) =>
   api.put(apiPath(`/songs/${id}/perceived`, `/xyx/songs/${id}/perceived`), body).then(r => r.data)
 export const deletePerceived = (id, body) =>
   api.delete(apiPath(`/songs/${id}/perceived`, `/xyx/songs/${id}/perceived`), { data: body }).then(r => r.data)
+
+export const logPlay = (id) => api.post(apiPath(`/songs/${id}/play`, `/xyx/songs/${id}/play`), { session_id: getSessionId(id) }).catch(() => {})
 
 export const submitFeedback = (id, body) =>
   isXyxMode() ? Promise.reject(new Error('XYX feedback is not enabled yet')) : api.post(`/songs/${id}/feedback`, body).then(r => r.data)
@@ -77,46 +76,6 @@ export const getYoutubeCandidates = (status = 'pending') =>
   api.get('/admin/youtube-candidates', { params: { status } }).then(r => r.data)
 export const getPmangYoutubeCandidates = (status = 'pending') =>
   api.get('/admin/pmang-youtube-candidates', { params: { status } }).then(r => r.data)
-export const trackPageview = async (body) => {
-  if (isAutomatedBrowser()) return { ok: true, ignored: 'automation' }
-  const config = { skipRateLimitAlert: true }
-  try {
-    let response = await api.post('/analytics/pageview', body, config)
-    if (response.data?.bootstrap) {
-      response = await api.post('/analytics/pageview', body, config)
-    }
-    return response.data
-  } catch {
-    return null
-  }
-}
-function currentDevice() {
-  if (typeof window === 'undefined') return 'unknown'
-  if (window.matchMedia?.('(max-width: 767px)').matches) return 'mobile'
-  if (window.matchMedia?.('(max-width: 1100px)').matches) return 'tablet'
-  return 'desktop'
-}
-export const trackSongCatalogView = async (body) => {
-  if (!body?.song_id) return null
-  if (isAutomatedBrowser()) return { ok: true, ignored: 'automation' }
-  const config = { skipRateLimitAlert: true }
-  const payload = {
-    path: typeof window === 'undefined' ? '/' : window.location.pathname,
-    title: typeof document === 'undefined' ? null : document.title,
-    referrer: typeof document === 'undefined' ? null : document.referrer || null,
-    device: currentDevice(),
-    ...body,
-  }
-  try {
-    let response = await api.post('/analytics/catalog-view', payload, config)
-    if (response.data?.bootstrap) {
-      response = await api.post('/analytics/catalog-view', payload, config)
-    }
-    return response.data
-  } catch {
-    return null
-  }
-}
 export const getAnalyticsSummary = (days = 30) =>
   api.get('/admin/analytics/summary', { params: { days } }).then(r => r.data)
 export const patchMe = (body) => api.patch('/users/me', body).then(r => r.data)

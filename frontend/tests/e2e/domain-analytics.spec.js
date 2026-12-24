@@ -23,7 +23,7 @@ async function apiData(path, admin = false) {
   return []
 }
 
-for (const automated of [true, false]) test(`analytics ${automated ? 'excludes automation' : 'records ordinary visitors'} for page and song views`, async ({ page }) => {
+for (const automated of [true, false]) test(`analytics ${automated ? 'excludes automation' : 'excludes ordinary visitors'} for page and song views`, async ({ page }) => {
   if (!automated) await page.addInitScript(() => {
     Object.defineProperty(navigator, 'webdriver', { get: () => false })
     Object.defineProperty(navigator, 'userAgent', { get: () => 'Mozilla/5.0 Chrome/130.0.0.0 Safari/537.36' })
@@ -43,12 +43,11 @@ for (const automated of [true, false]) test(`analytics ${automated ? 'excludes a
   await page.goto('/')
   await expect(page.locator('[data-song-id="1"]')).toBeVisible()
   await waitForFrames(page, 30)
-  if (!automated) await expect.poll(() => events.filter(path => path.endsWith('/pageview')).length).toBe(1)
   await page.locator('[data-song-id="1"]').click()
   await expect(page.locator('.m-stats')).toBeVisible()
   await waitForFrames(page, 30)
-  if (automated) expect(events).toEqual([])
-  else await expect.poll(() => events.filter(path => path.endsWith('/catalog-view')).length).toBe(1)
+  expect(events).toEqual([])
+  expect(await page.evaluate(() => localStorage.getItem('r2b_anon_id'))).toBeNull()
 })
 
 test('domain statistics preserve layout through initial load, range refresh, stale response and error', async ({ page }, testInfo) => {
@@ -99,7 +98,7 @@ test('domain statistics preserve layout through initial load, range refresh, sta
   await watcher.stop()
 })
 
-test('cross-domain entry keeps the referring main domain but SPA navigation uses the previous music URL', async ({ page, baseURL }) => {
+test('cross-domain entry and SPA navigation send no referrers to analytics', async ({ page, baseURL }) => {
   await page.addInitScript(() => {
     Object.defineProperty(navigator, 'webdriver', { get: () => false })
     Object.defineProperty(navigator, 'userAgent', { get: () => 'Mozilla/5.0 Chrome/130.0.0.0 Safari/537.36' })
@@ -116,16 +115,11 @@ test('cross-domain entry keeps the referring main domain but SPA navigation uses
     await route.fulfill({ response })
   })
   await page.goto('https://r2archive.com/')
-  await expect.poll(() => events.filter(row => row.host === 'r2archive.com').length).toBe(1)
   await page.getByRole('link', { name: '음악 둘러보기' }).click()
-  await expect.poll(() => events.filter(row => row.path === '/music/').length).toBe(1)
-  const entry = events.find(row => row.path === '/music/')
-  expect(new URL(entry.referrer).hostname).toBe('r2archive.com')
   if (page.viewportSize().width <= 800) await page.getByRole('button', { name: '더보기', exact: true }).click()
   await page.getByRole('link', { name: '업데이트 내역', exact: true }).click()
   await expect(page).toHaveURL('https://r2archive.com/music/updates')
-  await expect.poll(() => events.some(row => row.path === '/music/updates')).toBe(true)
-  const navigation = events.find(row => row.path === '/music/updates')
-  expect(navigation.referrer).toBe('https://r2archive.com/music/')
+  await waitForFrames(page, 30)
+  expect(events).toEqual([])
   await page.unrouteAll({ behavior: 'wait' })
 })

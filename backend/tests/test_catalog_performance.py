@@ -79,6 +79,18 @@ class CacheTests(unittest.TestCase):
         with patch("catalog_cache.load_ai_artists", return_value={"changed"}):
             self.assertIn("cache;desc=miss", cache.response(plain, connection, build).headers["server-timing"])
 
+    @patch("catalog_cache.load_ai_artists", return_value=set())
+    def test_new_database_snapshot_invalidates_both_cached_encodings(self, _artists):
+        cache = SongCatalog()
+        connection = MagicMock()
+        cur = connection.return_value.__enter__.return_value.cursor.return_value.__enter__.return_value
+        cur.fetchone.side_effect = [("7:7:",), ("7:7:",), ("8:8:",), ("8:8:",)]
+        build = Mock(return_value=[])
+        for accept, status in [("", "miss"), (cache.compact, "hit"), (cache.compact, "miss"), ("", "hit")]:
+            response = cache.response(Mock(headers={"accept": accept}), connection, build)
+            self.assertIn(f"cache;desc={status}", response.headers["server-timing"])
+        self.assertEqual(build.call_count, 2)
+
     def test_mirrored_vote_refreshes_both_catalogs_only_on_success(self):
         app = FastAPI()
         app.add_middleware(ApiPerformance)

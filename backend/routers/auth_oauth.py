@@ -370,7 +370,7 @@ def _finish_login(provider: str, provider_uid: str, request: Request) -> Redirec
     try:
         user_id = upsert_oauth_user(provider, provider_uid)
     except Exception:
-        logger.exception("[oauth:%s] 유저 업서트 실패 (uid=%s)", provider, provider_uid)
+        logger.error("[oauth:%s] 계정 처리 실패", provider)
         return _fail_redirect("db_upsert", request)
     # 온보딩 여부는 프론트가 user.onboarded로 판단한다.
     resp = RedirectResponse(f"{_read_return_origin(request)}/?auth=ok", status_code=302)
@@ -390,6 +390,17 @@ def _fail_redirect(detail: str, request: Request | None = None) -> RedirectRespo
     return resp
 
 
+async def _provider_json(pending):
+    try:
+        response = await pending
+        if response.status_code != 200:
+            return None
+        data = response.json()
+    except (httpx.HTTPError, ValueError):
+        return None
+    return data if isinstance(data, dict) else None
+
+
 @router.get("/kakao/callback")
 async def kakao_callback(request: Request, code: str = "", state: str = ""):
     if not code:
@@ -397,7 +408,7 @@ async def kakao_callback(request: Request, code: str = "", state: str = ""):
     _check_state(request, state)
 
     async with httpx.AsyncClient(timeout=10) as client:
-        tok = await client.post(
+        tok = await _provider_json(client.post(
             "https://kauth.kakao.com/oauth/token",
             data={
                 "grant_type": "authorization_code",
@@ -406,21 +417,21 @@ async def kakao_callback(request: Request, code: str = "", state: str = ""):
                 "code": code,
             },
             headers={"Content-Type": "application/x-www-form-urlencoded"},
-        )
-        if tok.status_code != 200:
+        ))
+        if tok is None:
             return _fail_redirect("token_exchange", request)
-        access_token = tok.json().get("access_token")
+        access_token = tok.get("access_token")
         if not access_token:
             return _fail_redirect("no_token", request)
 
-        me = await client.get(
+        me = await _provider_json(client.get(
             "https://kapi.kakao.com/v2/user/me",
             headers={"Authorization": f"Bearer {access_token}"},
             params={"property_keys": "[]"},
-        )
-        if me.status_code != 200:
+        ))
+        if me is None:
             return _fail_redirect("user_fetch", request)
-        kakao_id = me.json().get("id")
+        kakao_id = me.get("id")
         if kakao_id is None:
             return _fail_redirect("no_id", request)
 
@@ -434,7 +445,7 @@ async def naver_callback(request: Request, code: str = "", state: str = ""):
     _check_state(request, state)
 
     async with httpx.AsyncClient(timeout=10) as client:
-        tok = await client.post(
+        tok = await _provider_json(client.post(
             "https://nid.naver.com/oauth2.0/token",
             params={
                 "grant_type": "authorization_code",
@@ -443,21 +454,21 @@ async def naver_callback(request: Request, code: str = "", state: str = ""):
                 "code": code,
                 "state": state,
             },
-        )
-        if tok.status_code != 200:
+        ))
+        if tok is None:
             return _fail_redirect("token_exchange", request)
-        access_token = tok.json().get("access_token")
+        access_token = tok.get("access_token")
         if not access_token:
             return _fail_redirect("no_token", request)
 
-        me = await client.get(
+        me = await _provider_json(client.get(
             "https://openapi.naver.com/v1/nid/me",
             headers={"Authorization": f"Bearer {access_token}"},
-        )
-        if me.status_code != 200:
+        ))
+        if me is None:
             return _fail_redirect("user_fetch", request)
-        data = me.json().get("response") or {}
-        naver_id = data.get("id")
+        data = me.get("response") or {}
+        naver_id = data.get("id") if isinstance(data, dict) else None
         if not naver_id:
             return _fail_redirect("no_id", request)
 
@@ -471,7 +482,7 @@ async def google_callback(request: Request, code: str = "", state: str = ""):
     _check_state(request, state)
 
     async with httpx.AsyncClient(timeout=10) as client:
-        tok = await client.post(
+        tok = await _provider_json(client.post(
             "https://oauth2.googleapis.com/token",
             data={
                 "code": code,
@@ -481,10 +492,10 @@ async def google_callback(request: Request, code: str = "", state: str = ""):
                 "grant_type": "authorization_code",
             },
             headers={"Content-Type": "application/x-www-form-urlencoded"},
-        )
-        if tok.status_code != 200:
+        ))
+        if tok is None:
             return _fail_redirect("token_exchange", request)
-        id_token = tok.json().get("id_token")
+        id_token = tok.get("id_token")
         if not id_token:
             return _fail_redirect("no_token", request)
 
@@ -506,7 +517,7 @@ async def discord_callback(request: Request, code: str = "", state: str = ""):
     _check_state(request, state)
 
     async with httpx.AsyncClient(timeout=10) as client:
-        tok = await client.post(
+        tok = await _provider_json(client.post(
             "https://discord.com/api/oauth2/token",
             data={
                 "grant_type": "authorization_code",
@@ -515,10 +526,10 @@ async def discord_callback(request: Request, code: str = "", state: str = ""):
             },
             auth=(DISCORD_CLIENT_ID, DISCORD_CLIENT_SECRET),
             headers={"Content-Type": "application/x-www-form-urlencoded"},
-        )
-        if tok.status_code != 200:
+        ))
+        if tok is None:
             return _fail_redirect("token_exchange", request)
-        id_token = tok.json().get("id_token")
+        id_token = tok.get("id_token")
         if not id_token:
             return _fail_redirect("no_token", request)
 

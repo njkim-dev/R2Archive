@@ -73,7 +73,11 @@ class SongCatalog:
             with connection() as conn, conn.cursor() as cur:
                 artists = load_ai_artists(cur)
                 timing.mark("artists")
-                hit = entry and entry[0] == generation and entry[1] > monotonic() and entry[2] == artists
+                revision = None
+                if not private:
+                    cur.execute("SELECT pg_current_snapshot()::text")
+                    revision = (artists, cur.fetchone()[0])
+                hit = entry and entry[0] == generation and entry[1] > monotonic() and entry[2] == revision
                 if hit:
                     rows, bodies = entry[3:]
                 else:
@@ -92,7 +96,7 @@ class SongCatalog:
                 if hit and len(bodies) == 2 and self._entry is entry:
                     self._entry = (*entry[:3], None, bodies)
             if not private and not hit:
-                self._entry = (generation, monotonic() + self.ttl, artists, rows, bodies)
+                self._entry = (generation, monotonic() + self.ttl, revision, rows, bodies)
         status = "private" if private else "hit" if hit else "miss"
         return Response(bodies[compact], media_type=self.compact if compact else "application/json", headers={
             "Cache-Control": "private, no-store", "Vary": "Accept", "Server-Timing": timing.header(status),

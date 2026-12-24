@@ -128,11 +128,11 @@ def _parse_content(content: bytes):
     try:
         gray = _crop(img)
     except Exception as e:
-        logger.exception("[ocr] 크롭 실패")
+        logger.error("[ocr] 크롭 실패")
         return {"judgment_percent": None, "error": f"이미지 크롭 실패: {type(e).__name__}"}
 
     raws: list[str] = []
-    best_pct: Optional[float] = None
+    scores: list[float] = []
 
     for inverted in (False, True):
         try:
@@ -150,19 +150,16 @@ def _parse_content(content: bytes):
                     timeout=min(_TESSERACT_TIMEOUT_SEC, remaining),
                 )
             except Exception as e:
-                logger.warning("[ocr] tesseract 실패 (inv=%s cfg=%s): %s", inverted, cfg, e)
+                logger.warning("[ocr] tesseract 실패 (%s)", type(e).__name__)
                 continue
             raws.append(text.strip())
             pct = _extract_percent(text)
-            if pct is None:
-                continue
-            if pct > 99.0:
-                pct = 99.0
-            if best_pct is None or pct > best_pct:
-                best_pct = pct
+            cleaned = text.strip().replace(' ', '').replace('\n', '')
+            if pct is not None and _PERCENT_RE.fullmatch(cleaned):
+                scores.append(pct)
 
-    if best_pct is None:
-        logger.info("[ocr] 판정% 추출 실패; raws=%s", raws)
+    if len(scores) < 2 or len(set(scores)) != 1:
+        logger.info("[ocr] 판정 추출 실패")
         return {"judgment_percent": None, "raw": " | ".join(raws)[:200]}
 
-    return {"judgment_percent": round(best_pct, 3), "raw": " | ".join(raws)[:200]}
+    return {"judgment_percent": round(scores[0], 3), "raw": " | ".join(raws)[:200]}

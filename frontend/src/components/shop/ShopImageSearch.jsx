@@ -1,7 +1,7 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { ImagePlus, Minus, ThumbsDown, ThumbsUp, X } from 'lucide-react'
-import { getSharedShopImage, getShopImageEstimate, publishShopImage, rateShopImage, rateShopPreview, recordShopImageAction, searchShopImage } from '../../api/shop'
+import { getSharedShopImage, getShopImageEstimate, publishShopImage, rateShopImage, rateShopPreview, searchShopImage } from '../../api/shop'
 import { lockShopScroll } from './shopModalScroll'
 import ShopSearchCrop from './ShopSearchCrop'
 import ShopImagePreview from './ShopImagePreview'
@@ -117,14 +117,10 @@ export default function ShopImageSearch({ version, meta, onFavorite, onClose, re
       if (failure.code !== 'ERR_CANCELED' && failure.name !== 'AbortError' && mounted.current) setError(failureText(failure))
     } finally { submitting.current = false; if (mounted.current) setBusy(false); if (!authenticated) imageAccess.refresh() }
   }
-  function logAction(action, items) {
-    if (!authenticated || !result?.search_id) return
-    recordShopImageAction(result.search_id, action, items).catch(() => {})
-  }
   function toggle(item, groupSlot) {
     const removing = selected[groupSlot]?.id === item.id
     setSelected(previous => { const next = { ...previous }; if (removing) delete next[groupSlot]; else next[groupSlot] = item; return next })
-    setNotice(''); setShareUrl(''); logAction(removing ? 'deselect' : 'select', [item])
+    setNotice(''); setShareUrl('')
   }
   async function vote(item, groupSlot, value) {
     const key = `${groupSlot}:${item.id}`, searchId = result?.search_id
@@ -163,7 +159,7 @@ export default function ShopImageSearch({ version, meta, onFavorite, onClose, re
     setActionBusy(true); setError(''); setNotice('')
     try {
       if (!await onFavorite(chosen)) throw new Error('일부 의상을 등록하지 못했습니다. 다시 시도해주세요.')
-      logAction('favorite', chosen); if (mounted.current) setNotice('선택한 의상을 즐겨찾기에 등록했습니다.')
+      if (mounted.current) setNotice('선택한 의상을 즐겨찾기에 등록했습니다.')
     } catch (failure) { if (mounted.current) setError(failureText(failure)) }
     finally { if (mounted.current) setActionBusy(false) }
   }
@@ -171,7 +167,7 @@ export default function ShopImageSearch({ version, meta, onFavorite, onClose, re
     if (!chosen.length || actionBusy) return
     const unavailable = chosen.filter(item => !item.preview_available || !item.model)
     if (unavailable.length === chosen.length) { setError(''); setNotice(`선택한 아이템의 3D 모델이 없어 입어볼 수 없습니다: ${unavailable.map(item => item.name).join(', ')}`); return }
-    logAction('preview', chosen); setPreviewItems(chosen)
+    setPreviewItems(chosen)
   }
   async function saveResultUrl() {
     if (!result || shareBusy) return
@@ -199,6 +195,7 @@ export default function ShopImageSearch({ version, meta, onFavorite, onClose, re
         <div className={`shop-image-search-dropzone${dragOver ? ' is-dragging' : ''}`} onDragOver={event => { if (Array.from(event.dataTransfer.types).includes('Files')) { event.preventDefault(); if (!busy && !result && !sharedToken) setDragOver(true) } }} onDragLeave={event => { if (!event.currentTarget.contains(event.relatedTarget)) setDragOver(false) }} onDrop={event => { event.preventDefault(); setDragOver(false); if (!busy && !result && !sharedToken) loadFile(event.dataTransfer.files?.[0]) }}>
           {result ? <div className="shop-image-search-crop-summary"><p className="shop-image-search-crop-prompt">검색에 사용한 영역</p><div className="shop-image-search-workspace"><img className="shop-image-search-original" src={source?.url} alt="검색에 사용한 이미지" /></div></div> : <ShopSearchCrop source={source} crop={crop} onChange={setCrop} disabled={busy || !!sharedToken}><p>검색할 이미지를 끌어오세요. Ctrl + V로 붙여넣을 수도 있습니다.<br /><small>PNG · JPG · WEBP, 원본 최대 32MB</small></p></ShopSearchCrop>}
         </div>
+        <p className="shop-image-search-privacy">검색을 누르면 선택한 영역이 OpenAI로 전송되고 검색 사진과 결과가 R2Archive에 저장됩니다. 닉네임과 채팅은 영역에서 제외해 주세요.</p>
         <div className="shop-image-search-submit">{result || sharedToken ? <><button type="button" disabled={!result || (!authenticated && !result.shared) || shareBusy || sharedLoading} onClick={saveResultUrl}>{shareBusy ? 'URL 저장 중…' : '이 결과 URL 저장'}</button><span className="shop-image-search-submit-anchor" data-tooltip={imageAccess.tooltip} tabIndex={imageAccess.tooltip ? 0 : undefined}><button type="button" disabled={!imageAccess.allowed || actionBusy || shareBusy || sharedLoading} onClick={startAgain}>다시 찾기</button></span></> : <span className="shop-image-search-submit-anchor" data-tooltip={imageAccess.tooltip || (needsSex ? '캐릭터 성별을 먼저 선택해주세요.' : undefined)} tabIndex={imageAccess.tooltip || needsSex ? 0 : undefined} aria-describedby={needsSex ? sexHintId : undefined}><button type="submit" disabled={!imageAccess.allowed || !source || !crop || !sex || busy}>{busy ? '검색 중…' : '비슷한 아이템 찾기'}</button></span>}</div>
         <div className={`shop-image-search-status${result ? ' is-result' : ''}`} data-result-message={result ? resultMessage : undefined} aria-live="polite"><span role={error ? 'alert' : undefined}>{error || notice || (sharedLoading ? '공유 결과를 불러오는 중입니다.' : busy ? searchProgress(seconds, activeEstimate) : result ? resultMessage : '')}</span>{shareUrl && <label className="shop-image-search-share-url">공유 결과 URL<input aria-label="공유 결과 URL" readOnly value={shareUrl} onFocus={event => event.target.select()} /></label>}</div>
         <div className="shop-image-search-actions"><button type="button" disabled={!chosen.length || actionBusy || busy} onClick={preview}>선택한 의상 미리보기</button><button type="button" disabled={!authenticated || !chosen.length || actionBusy || busy} onClick={favorite}>{actionBusy ? '등록 중…' : '선택한 의상 즐겨찾기'}</button></div>

@@ -67,7 +67,7 @@ class ProxyChainTests(unittest.TestCase):
                     self.assertTrue(errors)
                     self.assertIn("dial tcp [IP]", errors[0]["msg"])
                     self.assertEqual(errors[0]["request"]["method"], "GET")
-                    self.assertIn("ip=[IP]", errors[0]["request"]["uri"])
+                    self.assertNotIn("uri", errors[0]["request"])
                     self.assertNotIn("headers", errors[0]["request"])
         finally:
             if process is not None:

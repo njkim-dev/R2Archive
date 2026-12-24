@@ -6,7 +6,7 @@ export const getShopMeta = (version, signal) => api.get('/meta', { params: { ver
 export const getShopImageEstimate = (slot, signal) => api.get('/image-search/estimate', { params: { slot }, signal, timeout: 5000 }).then(r => r.data)
 export const searchShopImage = ({ image, sex, slot, version, mode = 'terra' }, signal) => {
   const data = new FormData()
-  data.append('image', image, image.name || 'search.png'); data.append('sex', sex); data.append('slot', slot)
+  data.append('image', image, 'search.png'); data.append('sex', sex); data.append('slot', slot)
   if (version) data.append('version', version)
   data.append('include_unreleased', 'true')
   data.append('mode', mode)
@@ -27,7 +27,6 @@ async function saveImageFeedback(id, kind, body) {
 }
 export const rateShopImage = (id, slot, itemId, value) => saveImageFeedback(id, 'votes', { slot, item_id: itemId, value })
 export const rateShopPreview = (id, itemIds, value) => saveImageFeedback(id, 'preview-votes', { item_ids: itemIds, value })
-export const recordShopImageAction = (id, action, items) => api.post(`/image-search/history/${id}/actions`, { action, item_ids: items.map(item => String(item.id)) }).then(r => r.data)
 export const getImageSearchHistory = (params, signal) => api.get('/image-search/admin/history', { params, signal }).then(r => r.data)
 export const getImageSearchHistoryDetail = (id, signal) => api.get(`/image-search/admin/history/${id}`, { signal }).then(r => r.data)
 export const getImageSearchFeedback = (ids, signal) => api.get('/image-search/admin/feedback', { params: { ids }, paramsSerializer: { indexes: null }, signal }).then(r => r.data)

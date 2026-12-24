@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import useStore from '../../store/useStore'
 import { getPerceivedStats, submitPerceived, updatePerceived } from '../../api/client'
 import { getAnonId } from '../../utils/helpers'
@@ -8,14 +8,21 @@ export default function PerceivedSection({ song, onStats }) {
   const [selected, setSelected] = useState(null)
   const [opinion, setOpinion] = useState('')
   const [submitted, setSubmitted] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const [failed, setFailed] = useState(false)
+  const operation = useRef(0)
+  const restored = useRef(null)
   const updateSongPerceived = useStore(s => s.updateSongPerceived)
   const user = useStore(s => s.user)
-  const anonId = getAnonId()
-  // 로그인 사용자는 세션으로 식별해 익명 ID를 URL에 노출하지 않는다.
-  const statsAnonId = user ? '' : anonId
+  const legacy = !user && !stats?.my_vote && localStorage.getItem('r2b_anon_id')
 
   useEffect(() => {
+    const statsAnonId = user ? '' : getAnonId(song.id)
     let active = true
+    operation.current++
+    restored.current = null
+    setFailed(false)
+    setBusy(false)
     setSubmitted(false)
     setStats(null)
     setSelected(null)
@@ -28,8 +35,8 @@ export default function PerceivedSection({ song, onStats }) {
     }).catch(() => {
       if (active) onStats?.(null)
     })
-    return () => { active = false }
-  }, [song.id, user?.id, statsAnonId, onStats])
+    return () => { active = false; operation.current++ }
+  }, [song.id, user?.id, onStats])
 
   const allSteps = []
   for (let v = 0.5; v <= 12.0 + 1e-9; v += 0.5) allSteps.push(+v.toFixed(1))
@@ -39,21 +46,35 @@ export default function PerceivedSection({ song, onStats }) {
   const officialBin = Math.round((song.level - 0.5) * 2)
 
   const handleSubmit = async () => {
-    if (selected == null) return
-    // 요청 본문의 익명 ID는 로그인 전 투표를 계정에 승계할 때만 사용한다.
-    const payload = { anon_id: anonId, level: selected, opinion: opinion || null }
+    if (selected == null || busy || !stats) return
+    const request = ++operation.current
+    setBusy(true)
+    setFailed(false)
     try {
-      if (stats?.my_vote) {
-        await updatePerceived(song.id, payload)
-      } else {
-        await submitPerceived(song.id, payload)
+      let anonId = restored.current || getAnonId(song.id)
+      let edit = Boolean(stats.my_vote) && Boolean(user || anonId)
+      if (legacy && !edit && legacy !== anonId && /^[a-zA-Z0-9_-]{8,64}$/.test(legacy)) {
+        const previous = await getPerceivedStats(song.id, legacy)
+        if (operation.current !== request) return
+        if (previous.my_vote) {
+          restored.current = legacy
+          anonId = legacy
+          edit = true
+        }
       }
-      const fresh = await getPerceivedStats(song.id, statsAnonId)
+      if (!user && !anonId) anonId = getAnonId(song.id, true)
+      const payload = { anon_id: anonId, level: selected, opinion: opinion || null }
+      await (edit ? updatePerceived : submitPerceived)(song.id, payload)
+      const fresh = await getPerceivedStats(song.id, user ? null : anonId)
+      if (operation.current !== request) return
       setStats(fresh)
       onStats?.(fresh)
       setSubmitted(true)
       updateSongPerceived(song.id, fresh.avg ?? null, fresh.total_votes ?? 0)
-    } catch (_) {
+    } catch {
+      if (operation.current === request) setFailed(true)
+    } finally {
+      if (operation.current === request) setBusy(false)
     }
   }
 
@@ -110,7 +131,8 @@ export default function PerceivedSection({ song, onStats }) {
             <button
               key={v}
               className={`perceived-step${v === song.level ? ' is-official' : ''}${selected === v ? ' on' : ''}`}
-              onClick={() => !submitted && setSelected(v)}
+              disabled={busy}
+              onClick={() => { setSelected(v); setSubmitted(false); setFailed(false) }}
               data-tooltip={v === song.level ? '표기 난이도' : ''}
             >
               {v.toFixed(1)}
@@ -124,37 +146,31 @@ export default function PerceivedSection({ song, onStats }) {
           </div>
         )}
 
-        {!submitted && (
-          <>
-            <div style={{ marginTop: 12 }}>
-              <div style={{ fontSize: 11.5, color: 'var(--fg-3)', marginBottom: 6 }}>간단한 의견</div>
-              <textarea
-                value={opinion}
-                onChange={e => setOpinion(e.target.value)}
-                placeholder="간단한 의견을 작성해주세요 (선택)"
-                rows={2}
-                style={{
-                  width: '100%', background: 'var(--surface-1)', border: '1px solid var(--line-soft)',
-                  borderRadius: 8, padding: '8px 10px', color: 'var(--fg)', fontSize: 12.5,
-                  fontFamily: 'inherit', resize: 'vertical', minHeight: 48, outline: 'none',
-                }}
-              />
-            </div>
-            <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: 12 }}>
-              <button
-                className="btn btn-primary"
-                style={{ fontSize: 12, padding: '6px 14px' }}
-                disabled={selected == null}
-                onClick={handleSubmit}
-              >
-                등록
-              </button>
-            </div>
-          </>
-        )}
-        {submitted && (
-          <div style={{ marginTop: 12, color: 'var(--ok)', fontSize: 12.5 }}>등록됨 ✓</div>
-        )}
+        <div style={{ marginTop: 12 }}>
+          <div style={{ fontSize: 11.5, color: 'var(--fg-3)', marginBottom: 6 }}>간단한 의견</div>
+          <textarea
+            value={opinion}
+            disabled={busy}
+            onChange={e => { setOpinion(e.target.value); setSubmitted(false); setFailed(false) }}
+            placeholder="간단한 의견을 작성해주세요 (선택)"
+            rows={2}
+            style={{
+              width: '100%', background: 'var(--surface-1)', border: '1px solid var(--line-soft)',
+              borderRadius: 8, padding: '8px 10px', color: 'var(--fg)', fontSize: 12.5,
+              fontFamily: 'inherit', resize: 'vertical', minHeight: 48, outline: 'none',
+            }}
+          />
+        </div>
+        <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: 12 }}>
+          <button
+            className="btn btn-primary"
+            style={{ fontSize: 12, padding: '6px 14px' }}
+            disabled={busy || submitted || !stats || selected == null}
+            onClick={handleSubmit}
+          >
+            {busy ? '저장 중…' : submitted ? '등록됨 ✓' : failed ? '저장 실패 · 다시 시도' : legacy ? '기존 투표 확인 후 저장' : '등록'}
+          </button>
+        </div>
       </div>
     </div>
   )

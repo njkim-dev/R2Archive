@@ -3,7 +3,7 @@ import { Link2, Check } from 'lucide-react'
 import useStore from '../../store/useStore'
 import { artworkBg, fmt, fmtBpm, staticUrl } from '../../utils/helpers'
 import { useMobile } from '../../hooks/useMobile'
-import { getPmangComments, addPmangComment, getPmangRecords, addPmangRecord, trackSongCatalogView } from '../../api/client'
+import { getPmangComments, addPmangComment, getPmangRecords, addPmangRecord } from '../../api/client'
 import { pmangSongCatalogHash } from '../../utils/catalogUrl'
 import { archivePath } from '../../utils/serverMode'
 
@@ -27,7 +27,6 @@ function PmangRecordsTab({ song }) {
   const [records, setRecords] = useState(null)
   const [url, setUrl] = useState('')
   const [ytTitle, setYtTitle] = useState(null)
-  const [ytLoading, setYtLoading] = useState(false)
   const [nick, setNick] = useState(user?.nickname || '')
   const [memo, setMemo] = useState('')
   const [submitting, setSubmitting] = useState(false)
@@ -37,24 +36,7 @@ function PmangRecordsTab({ song }) {
 
   useEffect(() => { setNick(user?.nickname || '') }, [user?.id, user?.nickname])
 
-  const fetchYtTitle = async (rawUrl) => {
-    if (!rawUrl.trim()) { setYtTitle(null); return }
-    if (!isValidYtUrl(rawUrl)) { setYtTitle(false); return }
-    setYtLoading(true)
-    try {
-      const res = await fetch(`https://www.youtube.com/oembed?url=${encodeURIComponent(rawUrl)}&format=json`)
-      if (res.ok) {
-        const data = await res.json()
-        setYtTitle(data.title ?? null)
-      } else {
-        setYtTitle(null)
-      }
-    } catch {
-      setYtTitle(null)
-    } finally {
-      setYtLoading(false)
-    }
-  }
+  const validateVideo = rawUrl => setYtTitle(!rawUrl.trim() || isValidYtUrl(rawUrl.trim()) ? null : false)
 
   const handleSubmit = async () => {
     // 제출 시점의 회원 닉네임을 읽어 상태 동기화 지연을 피한다.
@@ -108,19 +90,10 @@ function PmangRecordsTab({ song }) {
             <input
               value={url}
               onChange={e => { setUrl(e.target.value); setYtTitle(null) }}
-              onBlur={e => fetchYtTitle(e.target.value)}
+              onBlur={e => validateVideo(e.target.value)}
               placeholder="https://youtube.com/watch?v=..."
             />
-            {ytLoading && (
-              <div style={{ marginTop: 4, fontSize: 11.5, color: 'var(--fg-4)' }}>제목 조회 중…</div>
-            )}
-            {!ytLoading && ytTitle && ytTitle !== false && (
-              <div style={{ marginTop: 4, fontSize: 11.5, color: 'var(--accent)', display: 'flex', alignItems: 'center', gap: 4 }}>
-                <span>▸</span>
-                <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{ytTitle}</span>
-              </div>
-            )}
-            {!ytLoading && ytTitle === false && (
+            {ytTitle === false && (
               <div style={{ marginTop: 4, fontSize: 11.5, color: 'var(--err, #e05)' }}>
                 youtu.be/… 또는 youtube.com/watch?v=… 형식만 등록 가능합니다
               </div>
@@ -426,13 +399,6 @@ export default function PmangSongModal({ song, onClose }) {
 
   useEffect(() => { if (song) setTab('records') }, [song?.id])
 
-  useEffect(() => {
-    if (!song?.id) return
-    trackSongCatalogView({
-      server: 'pmang',
-      song_id: song.id,
-    })
-  }, [song?.id])
 
   useEffect(() => {
     if (!modalOpen) return undefined
@@ -475,7 +441,7 @@ export default function PmangSongModal({ song, onClose }) {
   }
 
   const handleMusicClick = () => {
-    if (song.youtube_url) window.open(song.youtube_url, '_blank')
+    if (song.youtube_url) window.open(song.youtube_url, '_blank', 'noopener,noreferrer')
   }
 
   const handleMobileClose = () => {

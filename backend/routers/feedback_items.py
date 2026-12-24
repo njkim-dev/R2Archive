@@ -10,12 +10,11 @@ from __future__ import annotations
 from typing import Optional
 
 import psycopg2
-from fastapi import APIRouter, BackgroundTasks, HTTPException, Request
+from fastapi import APIRouter, HTTPException, Request
 from pydantic import BaseModel, Field
 
 from auth import get_current_user_id, require_admin, require_user_id, fetch_user
 from database import get_conn
-from discord_notifications import build_feedback_item_notification, send_discord_notification
 from rate_limit import limiter
 
 router = APIRouter(prefix="/api", tags=["feedback"])
@@ -104,12 +103,11 @@ def list_song_feedback(request: Request, status: str = "all", type: str = "all",
             "LOWER(COALESCE(s.name, '')) LIKE %s OR "
             "LOWER(COALESCE(s.artist, '')) LIKE %s OR "
             "LOWER(f.body) LIKE %s OR "
-            "LOWER(f.anon_id) LIKE %s OR "
             "f.song_id::text LIKE %s"
             ")"
         )
         like = f"%{q_norm}%"
-        params.extend([like, like, like, like, like])
+        params.extend([like, like, like, like])
     where_sql = " AND ".join(where)
 
     with get_conn() as conn:
@@ -117,7 +115,7 @@ def list_song_feedback(request: Request, status: str = "all", type: str = "all",
             cur.execute(
                 f"""
                 SELECT f.id, f.song_id, s.name AS song_name, s.artist, s.level,
-                       f.anon_id, f.type, f.body, f.status, f.created_at,
+                       NULL::text, f.type, f.body, f.status, f.created_at,
                        f.resolved_at, f.admin_note
                 FROM feedback f
                 LEFT JOIN songs s ON s.id = f.song_id
@@ -185,7 +183,7 @@ def list_feedback(request: Request, tab: str = "bug", status: str = "all", q: st
 
 @router.post("/feedback", status_code=201)
 @limiter.limit("10/hour")
-def create_feedback(request: Request, body: FeedbackCreate, background_tasks: BackgroundTasks):
+def create_feedback(request: Request, body: FeedbackCreate):
     uid = require_user_id(request)
     user_row = fetch_user(uid)
     if not user_row or not user_row.get("nickname"):
@@ -220,19 +218,6 @@ def create_feedback(request: Request, body: FeedbackCreate, background_tasks: Ba
             )
             fid, created_at = cur.fetchone()
         conn.commit()
-    background_tasks.add_task(
-        send_discord_notification,
-        build_feedback_item_notification(
-            feedback_id=fid,
-            tab=body.tab,
-            type_=body.type,
-            title=title_clean,
-            body=body_clean,
-            severity=severity,
-            author=user_row["nickname"],
-            song_title=song_title,
-        ),
-    )
     return {
         "id": fid,
         "tab": body.tab,

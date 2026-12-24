@@ -74,10 +74,12 @@ def configured():
 
 def image_content(image, *, jpeg=False):
     buffer = BytesIO()
+    image = image.convert('RGB')
+    image.info.clear()
     if jpeg:
-        image.convert('RGB').save(buffer, format='JPEG', quality=94, subsampling=0)
+        image.save(buffer, format='JPEG', quality=94, subsampling=0)
     else:
-        image.convert('RGB').save(buffer, format='PNG')
+        image.save(buffer, format='PNG')
     mime_type = 'image/jpeg' if jpeg else 'image/png'
     return {'type': 'input_image', 'image_url': f'data:{mime_type};base64,'+base64.b64encode(buffer.getvalue()).decode(), 'detail': 'high'}
 

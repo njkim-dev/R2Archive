@@ -33,66 +33,14 @@ def make_request(cookie: str | None = None, host: str = "music.r2archive.com") -
 
 
 class AnalyticsSecurityTests(unittest.TestCase):
-    def test_bootstrap_ignores_client_session_and_does_not_open_db(self):
-        body = analytics.PageviewCreate.model_validate({
-            "session_id": "attacker-controlled",
-            "path": "/groups?a=1#song=3",
-        })
-        response = Response()
-        endpoint = inspect.unwrap(analytics.create_pageview)
-
-        with patch.object(analytics, "get_conn", side_effect=AssertionError("DB must not be used")):
-            result = endpoint(make_request(), response, body)
-
-        self.assertEqual(result, {"ok": True, "bootstrap": True})
-        self.assertNotIn("session_id", body.model_fields_set)
-        cookie_header = response.headers["set-cookie"]
-        cookie_value = cookie_header.split(";", 1)[0]
-        request = make_request(cookie_value)
-        visitor_id = analytics._visitor_id_from_cookie(request)
-        self.assertIsNotNone(visitor_id)
-        self.assertEqual(len(visitor_id), 36)
-
-    def test_catalog_view_bootstrap_does_not_open_db(self):
-        body = analytics.SongCatalogViewCreate.model_validate({
-            "song_id": 123,
-            "server": "kr",
-        })
-        response = Response()
-        endpoint = inspect.unwrap(analytics.create_catalog_view)
-
-        with patch.object(analytics, "get_conn", side_effect=AssertionError("DB must not be used")):
-            result = endpoint(make_request(), response, body)
-
-        self.assertEqual(result, {"ok": True, "bootstrap": True})
-        cookie_header = response.headers["set-cookie"]
-        cookie_value = cookie_header.split(";", 1)[0]
-        request = make_request(cookie_value)
-        self.assertIsNotNone(analytics._visitor_id_from_cookie(request))
-
-    def test_visitor_cookie_rejects_tampering(self):
-        visitor_id = "12345678-1234-4234-8234-123456789abc"
-        value = analytics._signed_visitor_value(visitor_id)
-        valid = make_request(f"{analytics.ANALYTICS_VISITOR_COOKIE}={value}")
-        replacement = "0" if value[-1] != "0" else "1"
-        tampered = make_request(f"{analytics.ANALYTICS_VISITOR_COOKIE}={value[:-1]}{replacement}")
-        self.assertEqual(analytics._visitor_id_from_cookie(valid), visitor_id)
-        self.assertIsNone(analytics._visitor_id_from_cookie(tampered))
-
-    def test_path_discards_query_fragment_and_origin(self):
-        self.assertEqual(analytics._clean_path("/groups?a=1#song=3"), "/groups")
-        self.assertEqual(
-            analytics._clean_path("https://music.r2archive.com/groups/1?tab=rank#x"),
-            "/groups/1",
-        )
-        self.assertEqual(
-            analytics._clean_referrer("https://Example.com:443/path?token=secret#x"),
-            "https://example.com/path",
-        )
-        self.assertEqual(
-            analytics._clean_referrer("https://Example.com:443/?token=secret#x"),
-            "https://example.com",
-        )
+    def test_legacy_signed_cookie_and_spoofed_ids_are_ignored(self):
+        for action in (analytics.create_pageview, analytics.create_catalog_view):
+            for value in (None, "r2a_vid=synthetic-id", "r2b_session=invalid"):
+                response = Response()
+                self.assertEqual(inspect.unwrap(action)(make_request(value), response),
+                                 {"ok": True, "ignored": "disabled"})
+                self.assertNotIn("set-cookie", response.headers)
+                self.assertEqual(response.headers["cache-control"], "no-store")
 
 
 class RecordPolicySecurityTests(unittest.TestCase):

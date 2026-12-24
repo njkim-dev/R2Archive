@@ -1,4 +1,6 @@
 import os
+from asyncio import get_running_loop
+from threading import BoundedSemaphore
 from contextlib import contextmanager
 from dotenv import load_dotenv
 from psycopg2 import pool as pg_pool
@@ -13,6 +15,8 @@ DB_CONFIG = {
     "password": os.environ.get("DB_PASSWORD"),
 }
 
+_capacity = 10
+_slots = BoundedSemaphore(_capacity)
 _pool: pg_pool.ThreadedConnectionPool | None = None
 
 
@@ -20,7 +24,7 @@ def init_pool():
     global _pool
     if _pool is not None:
         return
-    _pool = pg_pool.ThreadedConnectionPool(minconn=2, maxconn=10, **DB_CONFIG)
+    _pool = pg_pool.ThreadedConnectionPool(minconn=2, maxconn=_capacity, **DB_CONFIG)
 
 
 def close_pool():
@@ -39,10 +43,22 @@ def check_database():
 
 @contextmanager
 def get_conn():
-    if _pool is None:
+    pool = _pool
+    if pool is None:
         raise RuntimeError("커넥션 풀이 초기화되지 않았습니다")
-    conn = _pool.getconn()
+    if not _slots.acquire(blocking=False):
+        try:
+            get_running_loop()
+        except RuntimeError:
+            if not _slots.acquire(timeout=0.75):
+                raise pg_pool.PoolError("connection pool busy") from None
+        else:
+            raise pg_pool.PoolError("connection pool busy")
     try:
-        yield conn
+        conn = pool.getconn()
+        try:
+            yield conn
+        finally:
+            pool.putconn(conn)
     finally:
-        _pool.putconn(conn)
+        _slots.release()

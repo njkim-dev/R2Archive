@@ -7,7 +7,6 @@ export default function RecordsTab({ song }) {
   const [records, setRecords] = useState(null)
   const [url, setUrl] = useState('')
   const [ytTitle, setYtTitle] = useState(null)
-  const [ytLoading, setYtLoading] = useState(false)
   const [nick, setNick] = useState(user?.nickname || '')
   const [memo, setMemo] = useState('')
   const [submitting, setSubmitting] = useState(false)
@@ -24,24 +23,7 @@ export default function RecordsTab({ song }) {
     /^https:\/\/youtu\.be\/[A-Za-z0-9_-]{11}(?:[/?#&].*)?$/.test(u) ||
     /^https:\/\/(?:www\.|m\.)?youtube\.com\/watch\?(?:.*&)?v=[A-Za-z0-9_-]{11}(?:[&#].*)?$/.test(u)
 
-  const fetchYtTitle = async (rawUrl) => {
-    if (!rawUrl.trim()) { setYtTitle(null); return }
-    if (!isValidYtUrl(rawUrl)) { setYtTitle(false); return }
-    setYtLoading(true)
-    try {
-      const res = await fetch(`https://www.youtube.com/oembed?url=${encodeURIComponent(rawUrl)}&format=json`)
-      if (res.ok) {
-        const data = await res.json()
-        setYtTitle(data.title ?? null)
-      } else {
-        setYtTitle(null)
-      }
-    } catch {
-      setYtTitle(null)
-    } finally {
-      setYtLoading(false)
-    }
-  }
+  const validateVideo = rawUrl => setYtTitle(!rawUrl.trim() || isValidYtUrl(rawUrl.trim()) ? null : false)
 
   const handleSubmit = async () => {
     // 제출 시점의 회원 닉네임을 읽어 상태 동기화 지연을 피한다.
@@ -96,23 +78,13 @@ export default function RecordsTab({ song }) {
             <input
               value={url}
               onChange={e => { setUrl(e.target.value); setYtTitle(null) }}
-              onBlur={e => fetchYtTitle(e.target.value)}
+              onBlur={e => validateVideo(e.target.value)}
               placeholder="https://youtube.com/watch?v=..."
             />
-            {ytLoading && <div style={{ marginTop: 4, fontSize: 11.5, color: 'var(--fg-4)' }}>제목 조회 중…</div>}
-            {!ytLoading && ytTitle && ytTitle !== false && (
-              <div style={{ marginTop: 4, fontSize: 11.5, color: 'var(--accent)', display: 'flex', alignItems: 'center', gap: 4 }}>
-                <span>▸</span>
-                <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{ytTitle}</span>
-              </div>
-            )}
-            {!ytLoading && ytTitle === false && (
+            {ytTitle === false && (
               <div style={{ marginTop: 4, fontSize: 11.5, color: 'var(--err, #e05)' }}>
                 youtu.be/… 또는 youtube.com/watch?v=… 형식만 등록 가능합니다
               </div>
-            )}
-            {!ytLoading && url && ytTitle === null && (
-              <div style={{ marginTop: 4, fontSize: 11.5, color: 'var(--fg-4)' }}>영상을 찾을 수 없습니다</div>
             )}
           </div>
           <div className="rf-field">

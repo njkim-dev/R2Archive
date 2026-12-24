@@ -4,13 +4,19 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      package_only:
+        description: Build and scan a main release while the push suite runs separately
+        type: boolean
+        default: false
 
 concurrency:
-  group: r2archive-image-${{ github.ref }}
+  group: r2archive-image-${{ github.ref }}-${{ inputs.package_only || false }}
   cancel-in-progress: true
 
 jobs:
   test:
+    if: ${{ !inputs.package_only }}
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -48,7 +54,7 @@ jobs:
           R2_NATIVE=1 python ../tools/texture_native/check_core.py
 
   ui:
-    if: ${{ !contains(github.event.head_commit.message, '[skip-ui]') }}
+    if: ${{ !inputs.package_only && !contains(github.event.head_commit.message, '[skip-ui]') }}
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -79,8 +85,6 @@ jobs:
           retention-days: 7
 
   build-scan:
-    needs: [test, ui]
-    if: ${{ always() && needs.test.result == 'success' && (needs.ui.result == 'success' || needs.ui.result == 'skipped') }}
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -119,8 +123,9 @@ jobs:
           exit-code: "1"
 
   push:
-    needs: build-scan
-    if: ${{ always() && needs.build-scan.result == 'success' }}
+    concurrency: r2archive-publish-${{ github.sha }}
+    needs: [build-scan, test, ui]
+    if: ${{ always() && needs.build-scan.result == 'success' && ((inputs.package_only && github.ref == 'refs/heads/main') || (needs.test.result == 'success' && (needs.ui.result == 'success' || needs.ui.result == 'skipped'))) }}
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -135,7 +140,14 @@ jobs:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Check for an existing release image
+        id: immutable
+        run: |
+          if docker buildx imagetools inspect ghcr.io/njkim-dev/r2archive:${{ github.sha }} >/dev/null 2>&1; then
+            echo 'published=true' >> "$GITHUB_OUTPUT"
+          fi
       - name: Push immutable image
+        if: steps.immutable.outputs.published != 'true'
         uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6
         with:
           context: .

@@ -1,0 +1,1 @@
+SELECT (CASE WHEN category IN ('105','205','305','405','1007') THEN 'wearable' WHEN category IN ('502','504','507','508') THEN 'functional' ELSE department END) AS department,count(*) FROM shop_items WHERE revision=$1 AND item_id <> 30851 AND show GROUP BY 1

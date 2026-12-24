@@ -156,7 +156,7 @@ def list_my_groups(request: Request):
                     FROM groups g
                     LEFT JOIN group_members gm
                       ON gm.group_id = g.id AND gm.user_id = %s
-                    ORDER BY (gm.user_id IS NULL), COALESCE(gm.joined_at, g.created_at) ASC
+                    ORDER BY (gm.user_id IS NULL), COALESCE(gm.joined_at, g.created_at) ASC, g.id ASC
                     """,
                     (uid,),
                 )
@@ -179,7 +179,7 @@ def list_my_groups(request: Request):
                     FROM group_members gm
                     JOIN groups g ON g.id = gm.group_id
                     WHERE gm.user_id = %s
-                    ORDER BY gm.joined_at ASC
+                    ORDER BY gm.joined_at ASC, g.id ASC
                     """,
                     (uid,),
                 )
@@ -235,7 +235,7 @@ def get_group_detail(request: Request, gid: int):
                             WHEN 'owner' THEN 0
                             WHEN 'manager' THEN 1
                             ELSE 2 END,
-                         gm.joined_at ASC
+                         gm.joined_at ASC, gm.id ASC
                 """,
                 (gid,),
             )
@@ -702,7 +702,7 @@ def get_group_leaderboard(request: Request, gid: int):
                 LEFT JOIN users u ON u.id = gm.user_id
                 LEFT JOIN agg a ON a.user_id = gm.user_id
                 WHERE gm.group_id = %s
-                ORDER BY gm.joined_at ASC
+                ORDER BY gm.joined_at ASC, gm.id ASC
                 """,
                 (gid, gid),
             )

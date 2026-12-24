@@ -61,12 +61,11 @@ def resolve_short(request: Request, code: str):
     if not re.fullmatch(r'[a-z0-9]{4}', code):
         raise HTTPException(404, '존재하지 않거나 만료된 공유 URL입니다')
     with get_conn() as conn, conn.cursor() as cur:
-        cur.execute('UPDATE shop_short_links SET use_count = use_count + 1, last_used_at = now() WHERE code = %s RETURNING target', (code,))
+        cur.execute('SELECT target FROM shop_short_links WHERE code = %s', (code,))
         row = cur.fetchone()
         if not row:
             raise HTTPException(404, '존재하지 않거나 만료된 공유 URL입니다')
         target = short_target(row[0])
-        conn.commit()
     return JSONResponse({'target':target}, headers=PRIVATE_HEADERS)
 
 

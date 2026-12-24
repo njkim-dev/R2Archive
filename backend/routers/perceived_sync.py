@@ -32,6 +32,18 @@ def get_linked_counterpart_song_ids(cur, server: ServerMode, song_id: int) -> li
     return [int(row[0]) for row in cur.fetchall()]
 
 
+def lock_vote_targets(cur, server: ServerMode, song_id: int) -> None:
+    # Both servers must acquire the same keys in the same order before checking for a duplicate.
+    namespace = {"kr": 62100, "xyx": 62101}
+    targets = [(namespace[server], song_id)]
+    targets.extend(
+        (namespace[_counterpart(server)], other)
+        for other in get_linked_counterpart_song_ids(cur, server, song_id)
+    )
+    for key in sorted(targets):
+        cur.execute("SELECT pg_advisory_xact_lock(%s, %s)", key)
+
+
 def mirror_perceived_vote(
     cur,
     server: ServerMode,

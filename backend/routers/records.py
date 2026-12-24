@@ -51,11 +51,14 @@ def _extract_video_id(url: str) -> str | None:
 
 
 async def _fetch_youtube_title(url: str) -> str | None:
+    video_id = _extract_video_id(url)
+    if not video_id:
+        return None
     try:
         async with httpx.AsyncClient(timeout=3.0) as client:
             r = await client.get(
                 "https://www.youtube.com/oembed",
-                params={"url": url, "format": "json"},
+                params={"url": f"https://www.youtube.com/watch?v={video_id}", "format": "json"},
             )
         if r.status_code != 200:
             return None

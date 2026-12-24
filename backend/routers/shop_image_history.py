@@ -88,7 +88,7 @@ def vote(request: Request, search_id: UUID, body: Vote, uid: int = Depends(favor
 def action(request: Request, search_id: UUID, body: Action, uid: int = Depends(favorite_user)):
     if any(not item.isascii() or not item.isdigit() or not 0<int(item)<10**18 for item in body.item_ids):
         raise HTTPException(422, '아이템 번호가 올바르지 않습니다.')
-    return JSONResponse(history.action(search_id,uid,body.action,list(dict.fromkeys(body.item_ids))),headers=PRIVATE)
+    return JSONResponse({'ok': True, 'ignored': 'disabled'}, headers=PRIVATE)
 
 
 @router.put('/{search_id}/preview-votes')

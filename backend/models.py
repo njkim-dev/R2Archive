@@ -127,7 +127,6 @@ class PerceivedStats(BaseModel):
 
 
 class FeedbackCreate(BaseModel):
-    anon_id: str = Field(min_length=8, max_length=64)
     type: str = Field(max_length=30)
     body: str = Field(min_length=1, max_length=2000)
 

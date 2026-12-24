@@ -95,12 +95,12 @@ def find_outfit(content, sex, slot, version, include_unreleased, user_id=None, f
     except HTTPException:
         raise
     except Exception:
-        logger.exception('Automatic shop image search failed')
+        logger.error('Automatic shop image search failed')
         if search_id:
             try:
                 history.finish(search_id, error='이미지 검색을 완료하지 못했습니다.')
             except Exception:
-                logger.exception('Could not update search history')
+                logger.error('Could not update search history')
         raise HTTPException(503, '이미지 검색을 완료하지 못했습니다. 잠시 후 다시 시도해주세요.') from None
     finally:
         image.close()
@@ -119,7 +119,8 @@ def find(content, sex, slot, version, include_unreleased):
     try:
         model = search.engine()
     except Exception:
-        logger.exception('Shop image search index is unavailable')
+        image.close()
+        logger.error('Shop image search index is unavailable')
         raise HTTPException(503, '이미지 검색을 준비 중입니다. 잠시 후 다시 시도해주세요.') from None
     with get_conn() as conn, conn.cursor(cursor_factory=RealDictCursor) as cur:
         current = catalog(cur, version)
@@ -130,7 +131,7 @@ def find(content, sex, slot, version, include_unreleased):
     try:
         ids = model.search(image, sex, slot, allowed)
     except Exception:
-        logger.exception('Shop image search inference failed')
+        logger.error('Shop image search inference failed')
         raise HTTPException(503, '이미지 검색을 완료하지 못했습니다. 잠시 후 다시 시도해주세요.') from None
     finally:
         image.close()
@@ -161,15 +162,15 @@ async def image_search(request: Request, image: UploadFile = File(...), sex: str
         content = await image.read(search.MAX_BYTES + 1)
         if guest_id:
             ip_key = guest.ip_allowance.key(request)
-            result = await run_blocking(find_ip_guest, ip_key, content, sex, slot, version or None, mode, guest_id, image.filename or 'search.png')
+            result = await run_blocking(find_ip_guest, ip_key, content, sex, slot, version or None, mode, guest_id, 'search.png')
             cookie_used = 0
             try:
                 cookie_used = (await run_blocking(history.guest_usage, guest_id))['used']
             except Exception:
-                logger.exception('Could not refresh anonymous image search allowance')
+                logger.error('Could not refresh anonymous image search allowance')
             result['guest_usage'] = guest.ip_allowance.usage(ip_key, cookie_used)
         elif mode == 'terra':
-            result = await run_blocking(find_outfit, content, sex, slot, version or None, True, uid, image.filename or 'search.png')
+            result = await run_blocking(find_outfit, content, sex, slot, version or None, True, uid, 'search.png')
         else:
             result = await run_blocking(find, content, sex, slot, version or None, True)
         return JSONResponse(result, headers={'Cache-Control': 'no-store'})

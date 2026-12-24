@@ -185,5 +185,6 @@ export default function AnalyticsPage() {
     )
   }
 
+  if (data?.disabled) return <main className="ana-main"><p role="status">방문 및 곡 열람 통계 수집이 중단되었습니다.</p></main>
   return <AnalyticsContent data={data} days={days} setDays={setDays} loading={loading} error={error} />
 }

@@ -353,7 +353,6 @@ def add_xyx_favorite(request: Request, song_id: int):
         conn.commit()
     return {"ok": True}
 
-
 @router.delete("/users/me/xyx-favorites/{song_id}")
 def remove_xyx_favorite(request: Request, song_id: int):
     uid = require_user_id(request)

@@ -1,23 +1,26 @@
 import { isAiSong } from './catalogFilters.js'
 
-export function getAnonId() {
-  let id = localStorage.getItem('r2b_anon_id')
+export function getAnonId(songId, create = false) {
+  const key = `r2b_vote:${location.pathname.startsWith('/xyx') ? 'xyx' : 'kr'}:${songId}`
+  let id = localStorage.getItem(key)
+  if (!id && !create) return null
   if (!id) {
     id = crypto.randomUUID()
-    localStorage.setItem('r2b_anon_id', id)
+    localStorage.setItem(key, id)
   }
   return id
 }
 
 
-// 서버는 곡과 세션 조합으로 중복 재생을 제거한다.
-export function getSessionId() {
-  let id = sessionStorage.getItem('r2b_session_id')
-  if (!id) {
-    id = crypto.randomUUID()
-    sessionStorage.setItem('r2b_session_id', id)
+
+export function getSessionId(id) {
+  const key = `r2b_play:${location.pathname.startsWith('/xyx') ? 'xyx' : 'kr'}:${id}`
+  let value = sessionStorage.getItem(key)
+  if (!value) {
+    value = crypto.randomUUID()
+    sessionStorage.setItem(key, value)
   }
-  return id
+  return value
 }
 
 export function levelBarColor(lv) {

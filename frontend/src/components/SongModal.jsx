@@ -2,7 +2,7 @@ import { useState, useEffect, useLayoutEffect, useMemo, useRef } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Link2, Check, ExternalLink, Layers } from 'lucide-react'
 import useStore from '../store/useStore'
-import { getSong, logPlay, trackSongCatalogView } from '../api/client'
+import { getSong, logPlay } from '../api/client'
 import { artworkBg, displayPlayCount, fmt, fmtBpm, staticUrl } from '../utils/helpers'
 import { useMobile } from '../hooks/useMobile'
 import PersonalCategoryPicker from './PersonalCategoryPicker'
@@ -98,7 +98,7 @@ function MobileDetail({ song, detail, practiceSectionCount, onClose, difficultyV
     if (song.youtube_url) {
       logPlay(song.id)
       useStore.getState().markPlayed(song.id)
-      window.open(song.youtube_url, '_blank')
+      window.open(song.youtube_url, '_blank', 'noopener,noreferrer')
     }
   }
 
@@ -415,10 +415,6 @@ export default function SongModal() {
     }).catch(() => {
       if (requestedSong.current === request) setDetail(null)
     })
-    trackSongCatalogView({
-      server: xyxMode ? 'xyx' : 'kr',
-      song_id: modalSong.id,
-    })
   }, [modalOpen, modalSong?.id, xyxMode])
 
   useEffect(() => {
@@ -548,7 +544,7 @@ export default function SongModal() {
     if (song.youtube_url) {
       logPlay(song.id)
       useStore.getState().markPlayed(song.id)
-      window.open(song.youtube_url, '_blank')
+      window.open(song.youtube_url, '_blank', 'noopener,noreferrer')
     }
   }
 

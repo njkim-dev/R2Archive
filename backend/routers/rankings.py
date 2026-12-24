@@ -182,7 +182,7 @@ def list_song_rankings(request: Request, group_id: Optional[int] = None, speed: 
             total_records=int(total),
             group_top=group_map.get(song_id),
         ))
-    return out
+    return Response(to_json(out), media_type="application/json", headers={"Cache-Control": "private, no-store"})
 
 
 @router.get("/users", response_model=list[UserSearchHit])

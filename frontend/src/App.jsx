@@ -7,7 +7,6 @@ import { replaceCatalogHash, songCatalogHash } from './utils/catalogUrl'
 import { categoryFromLevel } from './utils/helpers'
 import { takeShopReturn } from './utils/shopUrl'
 import HelpTour from './components/HelpTour'
-import AnalyticsTracker from './components/AnalyticsTracker'
 import SongsPage from './pages/SongsPage'
 import PageMetadata from './components/PageMetadata'
 import './styles/archive-backdrop.css'
@@ -192,7 +191,6 @@ export default function App() {
       <PageMetadata />
       <SyncCatalogUrl />
       <CloseModalOnCataloglessRoutes />
-      <AnalyticsTracker />
       <div className={navigationVisible ? `archive-app${xyxMode ? ' archive-xyx' : ''}` : 'archive-root'}>
       {navigationVisible && !standaloneNavigation && <ArchiveNavigation section={portalHost && appLocation.pathname === '/' ? 'portal' : undefined} />}
       <Suspense fallback={null}>

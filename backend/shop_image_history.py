@@ -13,7 +13,7 @@ import uuid
 
 import numpy as np
 from fastapi import HTTPException
-from PIL import Image
+from PIL import Image, ImageOps
 from psycopg2.extras import Json, RealDictCursor
 
 from database import get_conn
@@ -71,7 +71,29 @@ def guest_usage(guest_id):
 def create(content, uid, sex, slot, revision, filename, model, guest_id=None):
     search_id = uuid.uuid4()
     with Image.open(BytesIO(content)) as image:
-        image_format, (width,height) = image.format, image.size
+        oriented = ImageOps.exif_transpose(image)
+        width, height = oriented.size
+        pixels = oriented.convert('RGBA' if 'A' in oriented.getbands() or 'transparency' in oriented.info else 'RGB')
+        pixels.info.clear()
+        with BytesIO() as clean:
+            pixels.save(clean, format='PNG')
+            content = clean.getvalue()
+        image_format, filename = 'PNG', 'image.png'
+        if len(content) > 8 * 1024 * 1024:
+            from shop_image_search import BACKGROUND
+            if pixels.mode == 'RGBA':
+                background = Image.new('RGB', pixels.size, BACKGROUND)
+                background.paste(pixels, mask=pixels.getchannel('A'))
+                pixels = background
+            for quality in (95, 85, 70, 50, 35):
+                with BytesIO() as clean:
+                    pixels.save(clean, format='JPEG', quality=quality)
+                    content = clean.getvalue()
+                if len(content) <= 8 * 1024 * 1024:
+                    image_format, filename = 'JPEG', 'image.jpg'
+                    break
+            else:
+                raise HTTPException(422, '8MB 이하의 이미지를 선택해주세요.')
     suffix = {'PNG': 'png', 'JPEG': 'jpg', 'WEBP': 'webp'}[image_format]
     image_key = f'{search_id.hex}.{suffix}'
     DIRECTORY.mkdir(parents=True, exist_ok=True, mode=0o700)
@@ -440,6 +462,6 @@ def delete(search_id):
         try:
             moved.unlink()
         except OSError:
-            logger.exception('Could not remove a deleted search image')
+            logger.error('Could not remove a deleted search image')
             return {'deleted': True, 'warning': '기록은 삭제됐지만 보관 파일 정리가 필요합니다.'}
     return {'deleted': True}

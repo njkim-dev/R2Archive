@@ -24,7 +24,8 @@ class LogPrivacyTests(unittest.TestCase):
         output = PrivacyAccessFormatter('%(levelprefix)s "%(request_line)s" %(status_code)s', use_colors=False).format(record)
         self.assertNotIn('2001:db8', output)
         self.assertNotIn('203.0.113.7', output)
-        self.assertIn('GET /debug?ip=[IP] HTTP/1.1', output)
+        self.assertNotIn('/debug', output)
+        self.assertIn('GET /[private] HTTP/1.1', output)
         self.assertIn('200', output)
 
     def test_exception_log_still_contains_error_type_and_redacts_traceback(self):
@@ -35,9 +36,18 @@ class LogPrivacyTests(unittest.TestCase):
             record = logging.LogRecord('uvicorn.error', logging.ERROR, __file__, 1, 'Failed for %s', ('2001:db8::8',), sys.exc_info())
         output = PrivacyFormatter('%(levelprefix)s %(message)s', use_colors=False).format(record)
         self.assertIn('ValueError', output)
-        self.assertIn('refused a connection', output)
+        self.assertNotIn('refused a connection', output)
         self.assertNotIn('203.0.113.9', output)
         self.assertNotIn('2001:db8::8', output)
+
+    def test_proxy_request_removes_cookie_uri_host_and_raw_exception(self):
+        from redacted_process import private_line
+        result = private_line(json.dumps({"msg":"dial tcp 203.0.113.7 error private-data",
+              "request":{"method":"GET","uri":"/token/private-data?code=private-data","host":"private-data",
+                         "headers":{"Cookie":"private-data"}}, "resp_headers":{"Set-Cookie":"private-data"}}))
+        self.assertNotIn("private-data", result)
+        self.assertNotIn("203.0.113.7", result)
+        self.assertIn("dial tcp", result)
 
     def test_runtime_logging_configuration_uses_privacy_formatters(self):
         config = json.loads((Path(__file__).parents[1] / 'logging.json').read_text())

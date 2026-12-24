@@ -1,7 +1,6 @@
 import { useState } from 'react'
 import useStore from '../store/useStore'
 import { submitFeedback } from '../api/client'
-import { getAnonId } from '../utils/helpers'
 
 const TYPES = [
   { value: 'bpm',            label: 'BPM 오류' },
@@ -24,7 +23,7 @@ export default function FeedbackModal() {
     if (!body.trim()) return
     setSubmitting(true)
     try {
-      await submitFeedback(feedbackSong.id, { anon_id: getAnonId(), type, body: body.trim() })
+      await submitFeedback(feedbackSong.id, { type, body: body.trim() })
       setDone(true)
       setTimeout(() => { closeFeedback(); setDone(false); setBody(''); setType('bpm') }, 900)
     } catch (_) {

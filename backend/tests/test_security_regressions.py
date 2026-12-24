@@ -337,22 +337,9 @@ class RankingEvidenceTests(unittest.IsolatedAsyncioTestCase):
 
 
 class AnalyticsVisitorTests(unittest.TestCase):
-    def test_bootstrap_keys_use_trusted_client_ip_and_ignore_untrusted_spoofing(self):
-        with patch.object(analytics, "get_current_user_id", return_value=None), patch.object(
-            analytics, "_visitor_id_from_cookie", return_value=None
-        ):
-            key = analytics._analytics_client_key
-            self.assertNotEqual(key(request(forwarded="203.0.113.1")), key(request(forwarded="203.0.113.2")))
-            self.assertEqual(key(request("198.51.100.1", "203.0.113.1")), key(request("198.51.100.1", "203.0.113.2")))
-            self.assertEqual(key(request(forwarded="203.0.113.1, 203.0.113.2")), key(request()))
-
-    def test_authenticated_and_signed_visitor_keys_remain_stable_across_ips(self):
-        for user, visitor, expected in [(7, None, "analytics:user:7"), (None, "signed-visitor", "analytics:visitor:signed-visitor")]:
-            with self.subTest(user=user), patch.object(analytics, "get_current_user_id", return_value=user), patch.object(
-                analytics, "_visitor_id_from_cookie", return_value=visitor
-            ):
-                for address in ("203.0.113.1", "203.0.113.2"):
-                    self.assertEqual(analytics._analytics_client_key(request(forwarded=address)), expected)
+    def test_retired_analytics_routes_do_not_create_tracking_keys(self):
+        for name in ("_analytics_client_key", "_visitor_id_from_cookie", "_set_visitor_cookie"):
+            self.assertFalse(hasattr(analytics, name))
 
 
 class GroupFeedAccessTests(unittest.TestCase):

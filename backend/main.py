@@ -1,5 +1,9 @@
 import os
+from math import ceil
+from time import time
 from fastapi import FastAPI, HTTPException
+from fastapi.responses import JSONResponse
+from psycopg2.pool import PoolError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 from contextlib import asynccontextmanager
@@ -54,6 +58,11 @@ async def lifespan(app: FastAPI):
 app = FastAPI(title="R2Beat Archive API", lifespan=lifespan)
 
 
+@app.exception_handler(PoolError)
+async def pool_unavailable(request, exc):
+    return JSONResponse({"detail": "database unavailable"}, status_code=503, headers={"Retry-After": "1"})
+
+
 @app.get("/api/health/live", include_in_schema=False)
 def health_live():
     return {"status": "ok"}
@@ -69,7 +78,14 @@ def health_ready():
     raise HTTPException(status_code=503, detail="database unavailable")
 
 app.state.limiter = limiter
-app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
+@app.exception_handler(RateLimitExceeded)
+def too_many_requests(request, exc):
+    response = _rate_limit_exceeded_handler(request, exc)
+    item, keys = request.state.view_rate_limit
+    reset, _ = limiter.limiter.get_window_stats(item, *keys)
+    response.headers["Retry-After"] = str(max(1, ceil(reset - time())))
+    return response
+
 app.add_middleware(SlowAPIMiddleware)
 
 app.add_middleware(

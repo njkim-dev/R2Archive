@@ -1,3 +1,11 @@
+FROM rust:1-slim-trixie AS api-builder
+WORKDIR /build
+RUN apt-get update && apt-get install -y --no-install-recommends build-essential cmake pkg-config libssl-dev perl
+COPY rust-api/Cargo.toml rust-api/Cargo.lock ./
+COPY rust-api/src ./src
+COPY rust-api/sql ./sql
+RUN cargo build --locked --release --features deploy && strip target/release/r2archive-api
+
 FROM node:22-slim AS frontend-builder
 
 WORKDIR /app/frontend
@@ -54,6 +62,11 @@ RUN python -m pip install --no-cache-dir --upgrade "pip>=26.1.2" "setuptools>=78
     python -m pip uninstall --yes pip setuptools && \
     rm -f /tmp/requirements.txt
 
+RUN mkdir -p /opt/onnx && \
+    cp /usr/local/lib/python*/site-packages/onnxruntime/capi/libonnxruntime.so.* /opt/onnx/libonnxruntime.so && \
+    cp /usr/local/lib/python*/site-packages/onnxruntime/capi/libonnxruntime_providers_shared.so /opt/onnx/
+COPY --from=api-builder /build/target/release/r2archive-api /opt/server
+RUN /opt/server --check-db 2>&1 | grep -Fx 'startup blocked: SESSION_SECRET'
 COPY backend/ ./backend/
 COPY --from=native-builder /build/target/release/libr2_texture_native.so /app/backend/r2_texture_native.abi3.so
 ENV R2_NATIVE=1
@@ -75,10 +88,9 @@ RUN useradd --uid 1026 --gid 100 --home-dir /app --no-create-home app \
     && usermod --append --groups caddy app \
     && chown -R app:users /app
 
-EXPOSE 3000
+EXPOSE 3000 8000
 
 USER app
 
 CMD python /app/backend/redacted_process.py caddy run --config /etc/caddy/Caddyfile & \
-    exec uvicorn main:app --app-dir /app/backend --host 127.0.0.1 --port 8000 --no-proxy-headers \
-      --limit-concurrency 64 --backlog 128 --timeout-keep-alive 5 --log-config /app/backend/logging.json
+    exec /opt/server
