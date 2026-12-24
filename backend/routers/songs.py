@@ -125,7 +125,7 @@ def _load_songs(cur, artists, timing, include_removed):
         "LEFT JOIN same_music_group_members smgm "
         "  ON smgm.server = 'kr' AND smgm.song_id = s.id "
         f"{rating_joins()}"
-        "WHERE (COALESCE(s.is_removed, FALSE) IS FALSE "
+        "WHERE (s.is_removed IS NOT TRUE "
         "  OR (%s AND s.game_release_date IS NOT NULL)) "
         "ORDER BY s.stat DESC NULLS LAST, s.file_order DESC NULLS LAST",
         (include_removed,),

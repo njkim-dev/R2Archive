@@ -92,7 +92,7 @@ def _xyx_fields(image, removed, korea_name, aliases, artist, artist_aliases):
 
 
 def _fetch_song_items(cur, artists, timing, *, removed=False, admin=False):
-    where_sql = REMOVED_ALIAS_SQL if removed else ACTIVE_ALIAS_SQL
+    where_sql = "s.is_removed IS TRUE" if removed else "s.is_removed IS NOT TRUE"
     include_removed_korea_names = removed or admin
     cur.execute(
         """
@@ -101,13 +101,12 @@ def _fetch_song_items(cur, artists, timing, *, removed=False, admin=False):
             FROM song_server_links l
             JOIN songs ks ON ks.id = l.kr_song_id
             WHERE l.confidence = 100
-              AND (COALESCE(ks.is_removed, FALSE) IS FALSE OR %s)
+              AND (ks.is_removed IS NOT TRUE OR %s)
         ),
         visible_korea_names AS (
-            SELECT xyx_song_id, MIN(name) AS korea_name
+            SELECT xyx_song_id, CASE WHEN MIN(name) = MAX(name) THEN MIN(name) END AS korea_name
             FROM visible_korea_songs
             GROUP BY xyx_song_id
-            HAVING COUNT(DISTINCT name) = 1
         ),
         combined_aliases AS (
             SELECT song_id AS xyx_song_id, alias
