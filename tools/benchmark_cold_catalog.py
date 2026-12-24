@@ -35,10 +35,10 @@ def print_plan(node, depth=0):
 
 class TimedCursor(psycopg2.extensions.cursor):
     def execute(self, query, vars=None):
-        key = next((label for label in ('SELECT s.id, s.name', 'play_logs', 'perceived_difficulty', 'user_favorites',
+        key = next((label for label in ('SELECT s.id, s.name', 'FROM pmang_songs p', 'play_logs', 'perceived_difficulty', 'user_favorites',
                                        'youtube_channel_videos', 'ai_artists')
                     if label in query), 'other')
-        self.stage = 'list' if key.startswith('SELECT') else key.split('_')[0]
+        self.stage = 'list' if key.startswith('SELECT') or key == 'FROM pmang_songs p' else key.split('_')[0]
         if self.stage == 'list' and (query, vars) not in plans:
             plans.add((query, vars))
             super().execute('EXPLAIN (ANALYZE, FORMAT JSON) ' + query, vars)
@@ -104,8 +104,12 @@ def profile(client, path, viewer, accept, samples):
         columns = data['columns']
         data = [dict(zip(columns, row, strict=True)) for row in zip(*columns.values(), strict=True)]
     assert isinstance(data, list) and data
-    assert all(set(item) == set(SongListItem.model_fields) for item in data)
-    TypeAdapter(list[SongListItem]).validate_python(data, strict=True)
+    schema = SongListItem
+    if path == 'pmang-songs':
+        from routers.pmang_songs import PmangSongListItem
+        schema = PmangSongListItem
+    assert all(set(item) == set(schema.model_fields) for item in data)
+    TypeAdapter(list[schema]).validate_python(data, strict=True)
     summary = {k: median(row[k] for row in stats[1:]) for k in stats[0]}
     summary['p95'] = sorted(row['total'] for row in stats[1:])[(95 * samples - 1) // 100]
     label = 'compact' if accept == compact else 'json'
@@ -114,6 +118,21 @@ def profile(client, path, viewer, accept, samples):
           ' '.join(f'{k}={v:.2f}' for k, v in summary.items() if v >= .1),
           response.headers.get('server-timing', ''), flush=True)
     return hashlib.sha256(json.dumps(data, sort_keys=True).encode()).hexdigest()
+
+
+def populate_pmang(cur):
+    cur.execute("""
+        CREATE TEMP TABLE pmang_songs AS
+        SELECT id, CASE WHEN id % 3 = 0 THEN ' ALIAS ' || id
+                        WHEN id % 13 = 0 THEN 'unknown' ELSE name END AS name,
+               artist, level, bpm, real_bpm AS bpm_max, NULL::text AS bpm_display, combo,
+               image, file_order AS game_index,
+               CASE WHEN id % 4 = 0 THEN ' direct ' ELSE '' END AS youtube_url
+        FROM songs;
+        CREATE TEMP TABLE pmang_favorites AS SELECT * FROM user_favorites;
+        ANALYZE pmang_songs;
+        ANALYZE pmang_favorites;
+    """)
 
 
 def main():
@@ -137,6 +156,20 @@ def main():
                 results[key] = profile(client, path, viewer, 'application/json', samples)
                 if hasattr(xyx_list, 'compact'):
                     assert results[key] == profile(client, path, viewer, compact, samples)
+            if '--extra' in sys.argv:
+                from routers import pmang_songs
+                with conn.cursor() as cur:
+                    populate_pmang(cur)
+                pmang_songs.get_conn = lambda: nullcontext(conn)
+                app.include_router(pmang_songs.router)
+                results['pmang'] = profile(client, 'pmang-songs', None, 'application/json', 20)
+                for module, route in [(songs, 'songs/removed'), (xyx_songs, 'xyx/songs/removed')]:
+                    assert client.get('/api/' + route).status_code in (401, 403)
+                    with patch.object(module, 'require_admin', return_value=1):
+                        results[route] = profile(client, route, 1, 'application/json', 20)
+                        if '--private-columns' in sys.argv:
+                            assert profile(client, route, 1, compact, 5) == results[route]
+                    assert client.get('/api/' + route).status_code in (401, 403)
         Path(sys.argv[2]).write_text(json.dumps(results, indent=2) + '\n')
 
 

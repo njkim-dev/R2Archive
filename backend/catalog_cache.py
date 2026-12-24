@@ -7,7 +7,8 @@ from pydantic import TypeAdapter
 from pydantic_core import to_json
 
 from ai_artists import load_ai_artists
-from models import MetaResponse, SongListItem
+from models import SongListItem
+from native_core import core
 
 
 class CatalogCache:
@@ -79,12 +80,8 @@ class SongCatalog:
                     rows = build(cur, artists, timing)
                     bodies = {}
             if compact not in bodies:
-                if isinstance(rows, dict):
-                    if compact:
-                        body = to_json({"columns": rows})
-                    else:
-                        body = to_json([dict(zip(rows, values, strict=True))
-                                        for values in zip(*rows.values(), strict=True)])
+                if core is not None and isinstance(rows, core.Catalog):
+                    body = rows.render(compact)
                 elif compact:
                     columns = dict(zip(SongListItem.model_fields, zip(*rows), strict=True)) if rows else {}
                     body = to_json({"columns": columns})
@@ -93,7 +90,7 @@ class SongCatalog:
                 bodies[compact] = body
                 timing.mark("encode")
                 if len(bodies) == 2:
-                    rows.clear()
+                    rows = None
             if not private and not hit:
                 self._entry = (generation, monotonic() + self.ttl, artists, rows, bodies)
         status = "private" if private else "hit" if hit else "miss"

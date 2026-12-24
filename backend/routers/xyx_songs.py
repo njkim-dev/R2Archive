@@ -79,12 +79,14 @@ def _xyx_fields(image, removed, korea_name, aliases, artist, artist_aliases):
 def _fetch_song_items(cur, artists, timing, *, removed=False, admin=False):
     where_sql = "s.is_removed IS TRUE" if removed else "s.is_removed IS NOT TRUE"
     include_removed_korea_names = removed or admin
+    scope = "JOIN xyx_songs target ON target.id = l.xyx_song_id AND target.is_removed IS TRUE" if removed else ""
     cur.execute(
-        """
+        f"""
         WITH visible_korea_songs AS (
             SELECT l.xyx_song_id, ks.id AS kr_song_id, ks.name, ks.artist
             FROM song_server_links l
             JOIN songs ks ON ks.id = l.kr_song_id
+            {scope}
             WHERE l.confidence = 100
               AND (ks.is_removed IS NOT TRUE OR %s)
         ),
@@ -96,6 +98,7 @@ def _fetch_song_items(cur, artists, timing, *, removed=False, admin=False):
         combined_aliases AS (
             SELECT song_id AS xyx_song_id, alias
             FROM xyx_song_aliases
+            {"WHERE song_id IN (SELECT id FROM xyx_songs WHERE is_removed IS TRUE)" if removed else ""}
             UNION ALL
             SELECT vks.xyx_song_id, sa.alias
             FROM visible_korea_songs vks
@@ -107,10 +110,13 @@ def _fetch_song_items(cur, artists, timing, *, removed=False, admin=False):
             JOIN artist_aliases aa
               ON aa.server = 'xyx'
              AND aa.artist = s.artist
+            WHERE {where_sql}
             UNION ALL
             SELECT vks.xyx_song_id, vks.artist AS alias
             FROM visible_korea_songs vks
-            WHERE NULLIF(TRIM(vks.artist), '') IS NOT NULL
+            JOIN xyx_songs original ON original.id = vks.xyx_song_id
+            WHERE vks.artist IS DISTINCT FROM original.artist
+              AND NULLIF(TRIM(vks.artist), '') IS NOT NULL
             UNION ALL
             SELECT vks.xyx_song_id, aa.alias
             FROM visible_korea_songs vks
@@ -141,7 +147,8 @@ def _fetch_song_items(cur, artists, timing, *, removed=False, admin=False):
         "ORDER BY s.stat DESC NULLS LAST, s.file_order DESC NULLS LAST",
         (include_removed_korea_names,),
     )
-    return catalog_rows(cur, artists, timing, xyx_fields=_xyx_fields, removed=removed)
+    return catalog_rows(cur, artists, timing, xyx_fields=_xyx_fields, removed=removed,
+                        removed_image=lambda image: _xyx_image_path(image, fallback_to_korea=True))
 
 
 @router.get("/xyx/meta", response_model=MetaResponse)

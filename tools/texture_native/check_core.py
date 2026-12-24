@@ -3,6 +3,7 @@ from itertools import product
 from pathlib import Path
 from statistics import median
 import struct
+import json
 from tempfile import TemporaryDirectory
 import sys
 from time import perf_counter
@@ -144,6 +145,9 @@ def catalog():
     cur = Cursor(rows)
     return catalog_queries.catalog_rows(cur, {'valofe'}, cur)
 expected, actual = compare(catalog_queries, catalog)
+assert json.loads(actual.render(False)) == [row._asdict() for row in expected]
+actual = json.loads(actual.render(True))['columns']
+assert list(actual) == list(catalog_queries.CatalogRow._fields)
 assert [row._asdict() for row in expected] == [dict(zip(actual, row)) for row in zip(*actual.values())]
 assert actual['play_count'] == [30]*4 and actual['youtube_view_count_only'] == [True,True,False,False]
 assert shop_pose._pose is native.local_pose and shop_pose._keys is native.read_keys

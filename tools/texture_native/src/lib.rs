@@ -1,7 +1,7 @@
 mod catalog;
 mod images;
-mod pose;
 mod pmang;
+mod pose;
 mod scoring;
 
 use pyo3::exceptions::PyValueError;

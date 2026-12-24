@@ -30,19 +30,30 @@ catalog_fields! {
 }
 
 #[derive(Serialize)]
-struct Compact<'a>{ columns:Columns<'a> }
+struct Compact<'a> {
+    columns: Columns<'a>,
+}
 
 #[pyclass(frozen)]
-pub struct Catalog { rows:Vec<Song> }
+pub struct Catalog {
+    rows: Vec<Song>,
+}
 
 #[pymethods]
 impl Catalog {
-    fn render<'py>(&self, py:Python<'py>, compact:bool)->PyResult<Bound<'py,PyBytes>>{
-        let data = py.detach(|| {
-            if compact {serde_json::to_vec(&Compact{columns:self.columns()})}
-            else {serde_json::to_vec(&self.rows)}
-        }).map_err(|e|PyValueError::new_err(e.to_string()))?;
-        Ok(PyBytes::new(py,&data))
+    fn render<'py>(&self, py: Python<'py>, compact: bool) -> PyResult<Bound<'py, PyBytes>> {
+        let data = py
+            .detach(|| {
+                if compact {
+                    serde_json::to_vec(&Compact {
+                        columns: self.columns(),
+                    })
+                } else {
+                    serde_json::to_vec(&self.rows)
+                }
+            })
+            .map_err(|e| PyValueError::new_err(e.to_string()))?;
+        Ok(PyBytes::new(py, &data))
     }
 }
 
@@ -50,17 +61,27 @@ fn stripped(value: &str) -> &str {
     value.trim_matches(|c: char| c.is_whitespace() || ('\u{1c}'..='\u{1f}').contains(&c))
 }
 
-
-fn alias_list(values: Bound<'_, PyAny>, xyx:bool, first:&str, exclude:&str)->PyResult<Vec<String>>{
-    let mut out=Vec::new();
-    if xyx && !stripped(first).is_empty(){out.push(stripped(first).to_owned());}
+fn alias_list(
+    values: Bound<'_, PyAny>,
+    xyx: bool,
+    first: &str,
+    exclude: &str,
+) -> PyResult<Vec<String>> {
+    let mut out = Vec::new();
+    if xyx && !stripped(first).is_empty() {
+        out.push(stripped(first).to_owned());
+    }
     if !values.is_none() {
         for item in values.try_iter()? {
-            let item=item?;
-            if xyx && item.is_none(){continue;}
-            let value=item.extract::<&str>()?;
-            let name=if xyx {stripped(value)} else {value};
-            if !xyx || (!name.is_empty() && name!=stripped(exclude) && !out.iter().any(|s|s==name)){
+            let item = item?;
+            if xyx && item.is_none() {
+                continue;
+            }
+            let value = item.extract::<&str>()?;
+            let name = if xyx { stripped(value) } else { value };
+            if !xyx
+                || (!name.is_empty() && name != stripped(exclude) && !out.iter().any(|s| s == name))
+            {
                 out.push(name.to_owned());
             }
         }
@@ -96,8 +117,8 @@ pub fn catalog_rows<'py>(
     xyx: bool,
     ai_lookup: &Bound<'py, PyAny>,
     video_id: &Bound<'py, PyAny>,
-    removed:bool,
-    image_lookup: &Bound<'py,PyAny>,
+    removed: bool,
+    image_lookup: &Bound<'py, PyAny>,
 ) -> PyResult<Catalog> {
     let mut views = HashMap::with_capacity(videos.len());
     for video in videos.iter() {
@@ -137,8 +158,8 @@ pub fn catalog_rows<'py>(
     let mut ai = HashMap::new();
     let mut urls = HashMap::new();
     let round = py.import("builtins")?.getattr("round")?;
-    let mut result=Vec::with_capacity(rows.len());
-    let mut images=HashMap::new();
+    let mut result = Vec::with_capacity(rows.len());
+    let mut images = HashMap::new();
     for (raw, key) in rows.iter().zip(keys) {
         let r = raw.cast::<PyTuple>()?;
 
@@ -176,36 +197,82 @@ pub fn catalog_rows<'py>(
 
         let image = r.get_item(13)?.extract::<Option<String>>()?;
         let image = if xyx && removed {
-            if let Some(cached)=images.get(&image){Option::<String>::clone(cached)}
-            else{
-                let value=image_lookup.call1((image.as_deref(),))?.extract::<Option<String>>()?;
-                images.insert(image,value.clone());value
+            if let Some(cached) = images.get(&image) {
+                Option::<String>::clone(cached)
+            } else {
+                let value = image_lookup
+                    .call1((image.as_deref(),))?
+                    .extract::<Option<String>>()?;
+                images.insert(image, value.clone());
+                value
             }
-        }else if xyx {
+        } else if xyx {
             image.map(|s| {
                 let value = stripped(&s).replace('\\', "/");
-                if value.starts_with("rnr_image/") {format!("xyx/{value}")} else {value}
+                if value.starts_with("rnr_image/") {
+                    format!("xyx/{value}")
+                } else {
+                    value
+                }
             })
-        }else{image};
-        let avg=r.get_item(19)?;
-        let user_level_avg=if avg.is_none(){None}else{Some(round.call1((avg,2))?.extract::<f64>()?)};
-        let aliases=alias_list(r.get_item(15)?,xyx,&counterpart,"")?;
-        let artist_aliases=alias_list(r.get_item(16)?,xyx,"",artist)?;
-        let play_count=totals.get(&key).copied().unwrap_or_default();
-        let (korea_name,xyx_name)=if xyx{(counterpart,String::new())}else{(String::new(),counterpart)};
-        result.push(Song{
-           id:r.get_item(0)?.extract()?, name:key.0.unwrap_or_default(),korea_name,xyx_name,
-           artist:key.1.unwrap_or_default(),is_ai,level:r.get_item(3)?.extract::<Option<f64>>()?.unwrap_or_default(),
-           bpm:r.get_item(4)?.extract::<Option<f64>>()?.unwrap_or_default(),real_bpm:r.get_item(5)?.extract()?,
-           combo:r.get_item(6)?.extract::<Option<i64>>()?.unwrap_or_default(),combo_warning:r.get_item(7)?.is_truthy()?,
-           time:r.get_item(8)?.extract::<Option<String>>()?.unwrap_or_default(),youtube_url:url.to_owned(),is_new:r.get_item(11)?.is_truthy()?,
-           file_order:r.get_item(12)?.extract::<Option<i64>>()?.unwrap_or_default(),play_count,
-           youtube_view_count:count,youtube_view_count_only:only,
-           favorite_count:r.get_item(21)?.extract::<Option<i64>>()?.unwrap_or_default(),
-           is_change:r.get_item(9)?.is_truthy()?, image:image.filter(|s| !s.is_empty()), user_level_avg,
-           user_level_votes:r.get_item(20)?.extract::<Option<i64>>()?.unwrap_or_default(),aliases,artist_aliases,
-           same_music_group_id:r.get_item(17)?.extract()?,is_removed:r.get_item(18)?.is_truthy()?,
+        } else {
+            image
+        };
+        let avg = r.get_item(19)?;
+        let user_level_avg = if avg.is_none() {
+            None
+        } else {
+            Some(round.call1((avg, 2))?.extract::<f64>()?)
+        };
+        let aliases = alias_list(r.get_item(15)?, xyx, &counterpart, "")?;
+        let artist_aliases = alias_list(r.get_item(16)?, xyx, "", artist)?;
+        let play_count = totals.get(&key).copied().unwrap_or_default();
+        let (korea_name, xyx_name) = if xyx {
+            (counterpart, String::new())
+        } else {
+            (String::new(), counterpart)
+        };
+        result.push(Song {
+            id: r.get_item(0)?.extract()?,
+            name: key.0.unwrap_or_default(),
+            korea_name,
+            xyx_name,
+            artist: key.1.unwrap_or_default(),
+            is_ai,
+            level: r.get_item(3)?.extract::<Option<f64>>()?.unwrap_or_default(),
+            bpm: r.get_item(4)?.extract::<Option<f64>>()?.unwrap_or_default(),
+            real_bpm: r.get_item(5)?.extract()?,
+            combo: r.get_item(6)?.extract::<Option<i64>>()?.unwrap_or_default(),
+            combo_warning: r.get_item(7)?.is_truthy()?,
+            time: r
+                .get_item(8)?
+                .extract::<Option<String>>()?
+                .unwrap_or_default(),
+            youtube_url: url.to_owned(),
+            is_new: r.get_item(11)?.is_truthy()?,
+            file_order: r
+                .get_item(12)?
+                .extract::<Option<i64>>()?
+                .unwrap_or_default(),
+            play_count,
+            youtube_view_count: count,
+            youtube_view_count_only: only,
+            favorite_count: r
+                .get_item(21)?
+                .extract::<Option<i64>>()?
+                .unwrap_or_default(),
+            is_change: r.get_item(9)?.is_truthy()?,
+            image: image.filter(|s| !s.is_empty()),
+            user_level_avg,
+            user_level_votes: r
+                .get_item(20)?
+                .extract::<Option<i64>>()?
+                .unwrap_or_default(),
+            aliases,
+            artist_aliases,
+            same_music_group_id: r.get_item(17)?.extract()?,
+            is_removed: r.get_item(18)?.is_truthy()?,
         });
     }
-    Ok(Catalog{rows:result})
+    Ok(Catalog { rows: result })
 }
