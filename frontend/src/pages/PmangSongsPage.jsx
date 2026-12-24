@@ -236,7 +236,8 @@ export default function PmangSongsPage() {
   const pmangYoutubeCandidates = useStore(s => s.pmangYoutubeCandidates)
   const { user, isAdmin, openLogin, openMyPage, openOnboarding, logout } = useStore()
 
-  const [songs, setSongs] = useState([])
+  const songs = useStore(s => s.pmangSongs)
+  const setSongs = useStore(s => s.setPmangSongs)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
 
@@ -272,8 +273,10 @@ export default function PmangSongsPage() {
   }, [modalOpen, closeModal])
 
   useEffect(() => {
+    let active = true
     getPmangSongs()
       .then(data => {
+        if (!active) return
         setSongs(data)
         if (data.length > 0) {
           const halves = data.map(s => s.level / 2)
@@ -289,8 +292,12 @@ export default function PmangSongsPage() {
         }
       })
       .catch(e => setError(e?.message ?? String(e)))
-      .finally(() => setLoading(false))
-  }, [])
+      .finally(() => { if (active) setLoading(false) })
+    return () => {
+      active = false
+      setSongs([])
+    }
+  }, [setSongs])
 
   useEffect(() => {
     const onClick = (e) => {

@@ -2,7 +2,7 @@ import { test, expect } from '@playwright/test'
 import { watchLayout, waitForFrames } from './layout.js'
 
 const song = {
-  id: 1, name: 'Speed Song', artist: 'Test', level: 8, bpm: 160, combo: 600,
+  id: 1, image: 'rnr_image/album/test.png', name: 'Speed Song', artist: 'Test', level: 8, bpm: 160, combo: 600,
   time: '2:00', file_order: 1, play_count: 0, favorite_count: 0, aliases: [], artist_aliases: [],
 }
 const meta = { total_count: 1, level_min: 1, level_max: 12, bpm_min: 160, bpm_max: 160, top_artists: [] }
@@ -53,6 +53,14 @@ for (const width of [1440, 390]) {
     const ranking = gate()
     const detail = gate()
     const counts = await intercept(page, catalog, ranking, detail)
+    const image = gate()
+    let started = false
+    await page.route('**/static/rnr_image/album/test.png', async route => {
+      started = true
+      await image.promise
+      await route.fulfill({ contentType: 'image/png', body: Buffer.from(
+        'iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAYAAABytg0kAAAAFUlEQVR4nGP8////fwYGBgYmEAHCAD34BABm6tHAAAAAAElFTkSuQmCC', 'base64') })
+    })
     const scripts = []
     page.on('request', request => {
       if (request.resourceType() === 'script') scripts.push(request.url())
@@ -65,6 +73,13 @@ for (const width of [1440, 390]) {
     await expect(page.locator('[data-song-id="1"]')).toBeVisible()
     await toolbar.expectStable()
     await toolbar.stop()
+    const cover = await watchLayout(page, ['[data-song-id="1"]', width === 390 ? '.mob-top' : '.tbl-header'])
+    await expect.poll(() => started).toBe(true)
+    await cover.expectStable()
+    image.release()
+    await expect.poll(() => page.locator('[data-song-id="1"] img').first().evaluate(el => el.naturalWidth)).toBe(2)
+    await cover.expectStable()
+    await cover.stop()
     for (const key of ['songs', 'meta', 'auth/me', 'personal-categories/filters']) {
       expect(counts.get(key), key).toBe(1)
     }
@@ -81,6 +96,8 @@ for (const width of [1440, 390]) {
     await dialog.expectStable()
     await dialog.stop()
     expect(counts.get('songs/1')).toBe(1)
+    expect(counts.get('songs/1/perceived/stats')).toBe(1)
+    expect(counts.get('songs/1/practice-sections')).toBe(1)
 
     await page.goto('/rankings')
     const judge = page.locator('.judge:visible').first()

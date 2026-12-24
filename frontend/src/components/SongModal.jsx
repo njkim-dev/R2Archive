@@ -2,8 +2,8 @@ import { useState, useEffect, useLayoutEffect, useMemo, useRef } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Link2, Check, ExternalLink, Layers } from 'lucide-react'
 import useStore from '../store/useStore'
-import { getPerceivedStats, getSong, logPlay, trackSongCatalogView } from '../api/client'
-import { artworkBg, displayPlayCount, fmt, fmtBpm, getAnonId, staticUrl } from '../utils/helpers'
+import { getSong, logPlay, trackSongCatalogView } from '../api/client'
+import { artworkBg, displayPlayCount, fmt, fmtBpm, staticUrl } from '../utils/helpers'
 import { useMobile } from '../hooks/useMobile'
 import PersonalCategoryPicker from './PersonalCategoryPicker'
 import { isXyxMode, SERVER_LINKS } from '../utils/serverMode'
@@ -50,19 +50,17 @@ function MobileBpmTimeline({ timeline }) {
   )
 }
 
-function MobileDetail({ song, detail, onClose, difficultyVariants = [], onDifficultySelect, canPreview }) {
+function MobileDetail({ song, detail, practiceSectionCount, onClose, difficultyVariants = [], onDifficultySelect, canPreview }) {
   const [tab, setTab] = useState('overview')
   const [scrolled, setScrolled] = useState(false)
   const [perceivedStats, setPerceivedStats] = useState(null)
   const [difficultyOpen, setDifficultyOpen] = useState(false)
   const bodyRef = useRef(null)
-  const anonId = getAnonId()
   const user = useStore(s => s.user)
   const favorites = useStore(s => s.favorites)
   const toggleFavorite = useStore(s => s.toggleFavorite)
   const isFav = favorites?.has(song.id)
   const xyxMode = isXyxMode()
-  const practiceSectionCount = usePracticeSectionCount(song.id, !xyxMode)
   const counterpartUrl = getCounterpartUrl(song.counterpart)
   const counterpartLabel = getCounterpartLabel(song.counterpart)
   const releaseText = !xyxMode ? releaseDateText(detail?.game_release_date) : null
@@ -77,11 +75,6 @@ function MobileDetail({ song, detail, onClose, difficultyVariants = [], onDiffic
     : null
 
   const initials = (song.artist || '').split(/[\s_]+/).map(w => w[0]).join('').slice(0, 2).toUpperCase() || '?'
-
-  useEffect(() => {
-    // 로그인 사용자의 익명 ID는 URL에 노출하지 않는다.
-    getPerceivedStats(song.id, user ? '' : anonId).then(setPerceivedStats)
-  }, [song.id, user?.id])
 
   useEffect(() => {
     const el = bodyRef.current
@@ -299,7 +292,7 @@ function MobileDetail({ song, detail, onClose, difficultyVariants = [], onDiffic
             {detail?.is_change && detail?.bpm_timeline?.length > 0 && (
               <MobileBpmTimeline timeline={detail.bpm_timeline} />
             )}
-            <PerceivedSection song={song} />
+            <PerceivedSection song={song} onStats={setPerceivedStats} />
               <div className="mob-section">
               <div className="mob-section-title">메타 정보</div>
               <div className="mob-meta-grid">
@@ -524,6 +517,8 @@ export default function SongModal() {
         aria-hidden={!modalOpen}
       >
         <MobileDetail
+          key={`${song.id}:${user?.id ?? 0}`}
+          practiceSectionCount={practiceSectionCount}
           song={song}
           detail={detail}
           onClose={handleMobileClose}

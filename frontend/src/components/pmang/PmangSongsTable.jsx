@@ -2,7 +2,7 @@ import { useCallback, useMemo, useRef, useEffect } from 'react'
 import { FixedSizeList } from 'react-window'
 import AutoSizer from 'react-virtualized-auto-sizer'
 import useStore from '../../store/useStore'
-import { useElementWidth } from '../songs-table/SongRows'
+import { CatalogCover, useElementWidth } from '../songs-table/SongRows'
 import { CATALOG_FULL_TABLE_MIN_WIDTH, columnKey, hideColumnsForWidth, templateFromHeaders } from '../songs-table/TableLayout'
 import { levelBarColor, artworkBg, bpmWaveBars, fmt, fmtBpm, staticUrl } from '../../utils/helpers'
 
@@ -113,7 +113,7 @@ function SongRow({ song, style, onClick, isFav, canFav, onToggleFav, compact = f
           <div className="title-cell">
             <div className="title-thumb" style={{ background: artworkBg(song.id) }}>
               {song.image && (
-                <img
+                <CatalogCover
                   src={staticUrl(song.image)}
                   alt=""
                   style={{ width: '100%', height: '100%', objectFit: 'cover', borderRadius: 'inherit' }}
@@ -179,7 +179,7 @@ function SongRow({ song, style, onClick, isFav, canFav, onToggleFav, compact = f
         <div className="title-cell">
           <div className="title-thumb" style={{ background: artworkBg(song.id) }}>
             {song.image && (
-              <img
+              <CatalogCover
                 src={staticUrl(song.image)}
                 alt=""
                 style={{ width: '100%', height: '100%', objectFit: 'cover', borderRadius: 'inherit' }}
@@ -289,7 +289,7 @@ function MobileCard({ song, style, onClick, isFav, canFav, onToggleFav, active =
       )}
       <div className="mob-art" style={{ background: artworkBg(song.id) }}>
         {song.image
-          ? <img
+          ? <CatalogCover
               src={staticUrl(song.image)}
               alt=""
               style={{ width: '100%', height: '100%', objectFit: 'cover', borderRadius: 'inherit' }}

@@ -123,7 +123,9 @@ def profile(client, path, viewer, accept, samples):
 def populate_pmang(cur):
     cur.execute("""
         CREATE TEMP TABLE pmang_songs AS
-        SELECT id, CASE WHEN id % 3 = 0 THEN ' ALIAS ' || id
+        SELECT id, CASE WHEN id / 3 IN (SELECT id / 3 FROM songs WHERE is_removed AND game_release_date IS NULL)
+                            THEN 'unmatched'
+                        WHEN id % 3 = 0 THEN ' ALIAS ' || id
                         WHEN id % 13 = 0 THEN 'unknown' ELSE name END AS name,
                artist, level, bpm, real_bpm AS bpm_max, NULL::text AS bpm_display, combo,
                image, file_order AS game_index,
@@ -163,6 +165,12 @@ def main():
                 pmang_songs.get_conn = lambda: nullcontext(conn)
                 app.include_router(pmang_songs.router)
                 results['pmang'] = profile(client, 'pmang-songs', None, 'application/json', 20)
+                if '--private-columns' in sys.argv:
+                    with conn.cursor() as cur:
+                        cur.execute("UPDATE pmang_songs SET name = 'ALIAS46' WHERE id = 46")
+                    private = next(s for s in client.get('/api/pmang-songs').json() if s['id'] == 46)
+                    assert private['matched_song_id'] is None and private['aliases'] == []
+                    assert private['youtube_url'] is None
                 for module, route in [(songs, 'songs/removed'), (xyx_songs, 'xyx/songs/removed')]:
                     assert client.get('/api/' + route).status_code in (401, 403)
                     with patch.object(module, 'require_admin', return_value=1):

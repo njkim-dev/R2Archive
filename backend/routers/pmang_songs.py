@@ -65,6 +65,7 @@ def get_pmang_songs():
                   SELECT song_id, array_agg(DISTINCT alias ORDER BY alias) AS aliases
                   FROM song_aliases WHERE alias <> '' GROUP BY song_id
                 ) sa ON s.id = sa.song_id
+                WHERE s.is_removed IS NOT TRUE OR s.game_release_date IS NOT NULL
                 ORDER BY
                   (NULLIF(s.youtube_url, '') IS NOT NULL) DESC,
                   s.file_order DESC NULLS LAST,
