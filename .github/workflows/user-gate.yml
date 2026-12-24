@@ -38,6 +38,20 @@ jobs:
           bash qa/boot.sh 1
           docker exec -w /app/backend -e PYTHONPATH=/app/backend api python /qa/fixture.py
           docker exec -w /app/backend -e PYTHONPATH=/app/backend api python /qa/contracts.py | tee proof/native.txt
+      - name: Compare original API and candidate on same database
+        if: always()
+        run: |
+          git fetch --depth=1 origin c93e3ded77e9d20a5e37a99823c5f45910e48ac6
+          mkdir previous
+          git archive c93e3de backend | tar -x -C previous
+          docker stop api && docker rm api
+          ORIGINAL=1 bash qa/boot.sh 0
+          docker exec -w /app/backend -e PYTHONPATH=/app/backend api python /qa/legacy.py before | tee proof/original.txt
+          docker cp api:/tmp/comparison oldtmp
+          docker stop api && docker rm api
+          bash qa/boot.sh 1
+          docker cp oldtmp api:/tmp/comparison
+          docker exec -w /app/backend -e PYTHONPATH=/app/backend api python /qa/legacy.py after | tee proof/after.txt
       - name: Verify automatic fallback and restart
         if: always()
         run: |
@@ -65,11 +79,11 @@ jobs:
         run: |
           cd frontend
           npm run build
-          npx playwright test tests/e2e/performance.spec.js --project=chromium-1920 --project=chromium-768
           cd ..
           docker cp frontend/dist/. api:/srv
           docker exec api grep -q "/assets/" /srv/index.html
           docker exec -w /app/backend -e PYTHONPATH=/app/backend api python -m unittest discover -s /tests -p test_catalog_performance.py
+          cd frontend && npx playwright test tests/e2e/performance.spec.js --project=chromium-1920 --project=chromium-768
       - name: Chromium on released UI and API
         if: always()
         run: node qa/browser.mjs | tee proof/browser.txt

@@ -20,7 +20,7 @@ export default function PerceivedSection({ song, onStats }) {
     setStats(null)
     setSelected(null)
     setOpinion('')
-    getPerceivedStats(song.id, statsAnonId).then(data => {
+    Promise.resolve().then(() => active && getPerceivedStats(song.id, statsAnonId)).then(data => {
       if (!active) return
       setStats(data)
       onStats?.(data)

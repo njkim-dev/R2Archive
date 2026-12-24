@@ -292,27 +292,24 @@ export function PracticeSectionForm({ song }) {
 export function usePracticeSectionCount(songId, enabled = true) {
   const [count, setCount] = useState(0)
 
-  const load = () => {
-    if (!enabled || !songId || isXyxMode()) {
-      setCount(0)
-      return
+  useEffect(() => {
+    setCount(0)
+    if (!enabled || !songId || isXyxMode()) return
+    let generation = 0
+    const load = async () => {
+      const current = ++generation
+      const data = await getPracticeSections(songId).catch(() => [])
+      if (generation === current) setCount(Array.isArray(data) ? data.length : 0)
     }
-    getPracticeSections(songId)
-      .then(data => setCount(Array.isArray(data) ? data.length : 0))
-      .catch(() => setCount(0))
-  }
-
-  useEffect(() => {
-    load()
-  }, [songId, enabled])
-
-  useEffect(() => {
-    if (!enabled || !songId) return
+    queueMicrotask(() => { if (!generation) load() })
     const handler = (event) => {
       if (Number(event.detail?.songId) === Number(songId)) load()
     }
     window.addEventListener('practice-sections-updated', handler)
-    return () => window.removeEventListener('practice-sections-updated', handler)
+    return () => {
+      generation++
+      window.removeEventListener('practice-sections-updated', handler)
+    }
   }, [songId, enabled])
 
   return count

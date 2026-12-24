@@ -37,6 +37,12 @@ function readShowSongCategories() {
   }
 }
 
+function adjustFavoriteCount(rows, id, delta) {
+  return rows.map(row => row.id === id
+    ? { ...row, favorite_count: Math.max(0, (row.favorite_count ?? 0) + delta) }
+    : row)
+}
+
 let catalogRequest = null
 
 const useStore = create((set, get) => ({
@@ -104,20 +110,23 @@ const useStore = create((set, get) => ({
     const next = new Set(favorites)
     const wasFav = next.has(songId)
     if (wasFav) next.delete(songId); else next.add(songId)
-    set({ favorites: next })
+    set(s => ({ favorites: next, songs: adjustFavoriteCount(s.songs, songId, wasFav ? -1 : 1) }))
     try {
       if (wasFav) await removeFavorite(songId)
       else await addFavorite(songId)
     } catch {
+      if (get().user?.id !== user.id) return
       const rolled = new Set(get().favorites)
       if (wasFav) rolled.add(songId); else rolled.delete(songId)
-      set({ favorites: rolled })
+      set(s => ({ favorites: rolled, songs: adjustFavoriteCount(s.songs, songId, wasFav ? 1 : -1) }))
       alert('즐겨찾기 변경에 실패했어요')
     }
   },
 
   // 피망곡은 별도 ID 공간을 사용한다.
   pmangFavorites: new Set(),
+  pmangSongs: [],
+  setPmangSongs: (pmangSongs) => set({ pmangSongs }),
   refreshPmangFavorites: async () => {
     try {
       const data = await getMyPmangFavorites()
@@ -132,14 +141,15 @@ const useStore = create((set, get) => ({
     const next = new Set(pmangFavorites)
     const wasFav = next.has(songId)
     if (wasFav) next.delete(songId); else next.add(songId)
-    set({ pmangFavorites: next })
+    set(s => ({ pmangFavorites: next, pmangSongs: adjustFavoriteCount(s.pmangSongs, songId, wasFav ? -1 : 1) }))
     try {
       if (wasFav) await removePmangFavorite(songId)
       else await addPmangFavorite(songId)
     } catch {
+      if (get().user?.id !== user.id) return
       const rolled = new Set(get().pmangFavorites)
       if (wasFav) rolled.add(songId); else rolled.delete(songId)
-      set({ pmangFavorites: rolled })
+      set(s => ({ pmangFavorites: rolled, pmangSongs: adjustFavoriteCount(s.pmangSongs, songId, wasFav ? 1 : -1) }))
       alert('즐겨찾기 변경에 실패했어요')
     }
   },
