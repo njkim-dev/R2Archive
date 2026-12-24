@@ -1,0 +1,44 @@
+name: Packaged API verification
+on:
+  push:
+    branches: [validation/rust-release-20261225]
+permissions:
+  contents: read
+  packages: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    env:
+      IMAGE: ghcr.io/njkim-dev/r2archive:58add3b656f80702b1d22c751826b010436c2d19
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - name: Build disposable fixtures in isolated PostgreSQL
+        run: |
+          docker run --network none -d --name db -e POSTGRES_HOST_AUTH_METHOD=trust -e POSTGRES_DB=fixture postgres:16-bookworm
+          for i in {1..60}; do if docker exec db pg_isready -h 127.0.0.1 -U postgres; then break; fi; sleep 1; done
+          python3 tools/fixture_ci.py | docker exec -i db psql -Xq -v ON_ERROR_STOP=1 -U postgres -d fixture
+      - uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Fetch immutable main image
+        run: |
+          for i in {1..130}; do if docker manifest inspect "$IMAGE" > /dev/null 2>&1; then break; fi; sleep 10; done
+          docker pull "$IMAGE"
+          docker inspect --format '{{index .RepoDigests 0}}' "$IMAGE"
+      - name: Exercise non-root Rust image without external networking
+        run: |
+          export SESSION_SECRET=$(openssl rand -hex 48)
+          docker run -d --name api --network container:db --read-only --tmpfs /tmp --cap-drop ALL -e SESSION_SECRET -e DB_NAME=fixture -e DB_USER=postgres -e DB_PASSWORD=fixture -e DB_HOST=127.0.0.1 -e DB_SSLMODE=disable -e DISCORD_WEBHOOK_URL=http://127.0.0.1:8952 -e DISCORD_FEEDBACK_WEBHOOK_URL=http://127.0.0.1:8952 --entrypoint /opt/server "$IMAGE"
+          sleep 2
+          docker logs api
+          docker exec -i api python -u - < tools/probe_ci.py
+          docker logs api 2>&1 | python3 -c 'import sys;s=sys.stdin.read();assert "CANARY" not in s and "panic" not in s'
+          docker exec db psql -U postgres -d fixture -Atc 'select (select count(*) from feedback)+(select count(*) from feedback_items)' | grep -Fx 2
+          docker restart api
+          sleep 2
+          docker exec api python -c 'import urllib.request as u; assert u.urlopen("http://127.0.0.1:8000/api/health/ready").status==200'
