@@ -21,16 +21,17 @@ async function shopAssets() {
   const shop = [...bundle.matchAll(/(?:\.\/|\/assets\/)(ShopPage-[\w-]+\.js)/g)]
   assert.ok(shop.length, 'Frontend entry is missing the shop bundle')
   for (const [, name] of shop) assets.add('/assets/' + name)
-  return [...assets].sort()
+  const release = html.match(/<meta name="r2-release" content="([a-f0-9]{40})">/)?.[1]
+  return { release, paths: [...assets].sort() }
 }
 
 async function fingerprints(paths) {
   return Object.fromEntries(await Promise.all(paths.map(async path => [path, createHash('sha256').update(await get(path)).digest('hex')])))
 }
 
-const [mode, file] = process.argv.slice(2)
+const [mode, file, expected] = process.argv.slice(2)
 if (mode === 'capture') {
-  const paths = await shopAssets()
+  const { paths } = await shopAssets()
   await writeFile(file, JSON.stringify(await fingerprints(paths)))
   console.log('Captured existing frontend assets', paths)
 } else if (mode === 'watch') {
@@ -39,8 +40,9 @@ if (mode === 'capture') {
   const deadline = Date.now() + 10 * 60_000
   while (true) {
     assert.deepEqual(await fingerprints(oldPaths), previous, 'Existing assets must remain available during rollout')
-    const paths = await shopAssets()
-    if (paths.some(path => !Object.hasOwn(previous, path))) {
+    const { paths, release } = await shopAssets()
+    if (expected ? release === expected : paths.some(path => !Object.hasOwn(previous, path))) {
+      if (expected) console.log('Verified web release', release)
       await fingerprints(paths)
       assert.equal(JSON.parse(await get('/api/health/ready')).status, 'ready')
       console.log('Verified existing and new frontend assets and API readiness', paths)

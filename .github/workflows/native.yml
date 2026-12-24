@@ -52,7 +52,7 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
-          ref: main
+          ref: 0efebf48b2171042d43f53c9390375395bb50c24
           path: baseline
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
         with:
@@ -71,7 +71,10 @@ jobs:
       - name: Build extension and check both engines
         working-directory: backend
         run: |
+          python -m pip install --no-deps --target /tmp/prior ../baseline/tools/texture_native
           python -m pip install ../tools/texture_native
+          PYTHONPATH=/tmp/prior python -c "import r2_texture_native as core; assert hasattr(core, 'catalog_columns')"
+          python -c "import r2_texture_native as core; assert hasattr(core, 'catalog_rows')"
           R2_NATIVE=0 python -m unittest discover -s tests
           R2_NATIVE=1 python -m unittest discover -s tests
       - name: Verify SQL and JSON parity
@@ -79,11 +82,20 @@ jobs:
           SESSION_SECRET: ephemeral-ci-secret-for-catalog-comparisons
         run: |
           R2_NATIVE=0 python tools/benchmark_cold_catalog.py original /tmp/original.json
-          R2_NATIVE=0 python tools/benchmark_cold_catalog.py baseline /tmp/base.json
-          R2_NATIVE=1 python tools/benchmark_cold_catalog.py . /tmp/native.json
+          PYTHONPATH=/tmp/prior R2_NATIVE=1 python tools/benchmark_cold_catalog.py baseline /tmp/base.json --extra
+          echo "NATIVE RESULTS"
+          R2_NATIVE=1 python tools/benchmark_cold_catalog.py . /tmp/native.json --extra --private-columns
+          echo "FALLBACK RESULTS"
+          R2_NATIVE=0 python tools/benchmark_cold_catalog.py . /tmp/python.json --extra --private-columns
           diff -u /tmp/base.json /tmp/native.json
-          diff -u /tmp/original.json /tmp/native.json
-          R2_NATIVE=0 python tools/benchmark_api.py baseline /tmp/old.json
+          diff -u /tmp/python.json /tmp/native.json
+          python - <<'PY'
+          import json
+          original = json.load(open('/tmp/original.json'))
+          current = json.load(open('/tmp/native.json'))
+          assert all(current[key] == value for key, value in original.items())
+          PY
+          PYTHONPATH=/tmp/prior R2_NATIVE=1 python tools/benchmark_api.py baseline /tmp/old.json
           R2_NATIVE=1 python tools/benchmark_api.py . /tmp/new.json
           diff -u /tmp/old.json /tmp/new.json
   image:

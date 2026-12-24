@@ -213,30 +213,23 @@ class OutfitSearch:
                     and row['encoder_sha256'] == self.encoder_sha256 and row['item_id'] in allowed
                     and row['item_id'] in self.by_id and allowed[row['item_id']]['thumbnail'] == row['thumbnail']
                     and allowed[row['item_id']]['sex'] in (sex, 'common') and allowed[row['item_id']]['slot'] == slot]
-        learned = {}
-        if matching:
-            similarity = np.einsum('ij,j->i', np.stack([row['feature'] for row in matching]), vector, optimize=False)
-            for row,score in zip(matching, similarity):
-                index = self.by_id[row['item_id']]
-                learned[index] = max(learned.get(index, -1), float(score))
+        sample_ids = [self.by_id[row['item_id']] for row in matching]
+        similarity = (np.einsum('ij,j->i', np.stack([row['feature'] for row in matching]), vector, optimize=False)
+                      if matching else np.empty(0, dtype=np.float32))
+        learned = _example_scores(sample_ids, similarity)
         if slot in ('bottom', 'shoes') and len(indices):
             hist, aspect = color_descriptor(masked)
             color_scores = np.einsum('ij,j->i', self.colors[indices], hist, optimize=False)-.12*np.abs(np.log(np.maximum(self.aspects[indices], .01)/max(aspect, .01)))
             indices = indices[np.argsort(-color_scores, kind='stable')[:800]]
-            extra = [i for i,_ in sorted(learned.items(), key=lambda pair: -pair[1])[:120]]
-            indices = np.asarray(list(dict.fromkeys([*indices.tolist(), *extra])), dtype=np.int64)
+            indices = _augment(indices, learned)
         scores = np.einsum('ij,j->i', self.features[indices], vector, optimize=False)
-        for n,index in enumerate(indices):
-            if index in learned:
-                scores[n] = max(float(scores[n]), learned[index])
-        order = np.argsort(-scores, kind='stable')
-        if slot == 'hair' and getattr(self, 'hair_palettes', None) is not None and len(indices):
+        hair = slot == 'hair' and getattr(self, 'hair_palettes', None) is not None and len(indices) > 0
+        order, scores = _rank_candidates(indices, scores, learned, hair)
+        if hair:
             palette_indices = [self.hair_palette_indices[i] for i in indices]
             views = hair_palette_views(masked) if augment_colors else np.asarray([hair_palette(masked)])
             colors = np.einsum('ij,kj->ik', self.hair_palettes[palette_indices], views, optimize=False)
             order = fuse_hair_candidates(order, colors[:, 0], colors.max(axis=1) if augment_colors else None)
-        else:
-            order = order[:120]
         indices = indices[order]
         scored = [{'id': str(self.rows[i]['id']), 'score': round(float(score), 6)} for i,score in zip(indices,scores[order])]
         return [allowed[str(self.rows[i]['id'])] for i in indices], image.crop(box), scored
@@ -463,6 +456,36 @@ def cached_search(content, image, allowed, revision, slots, sex_hint=None):
         while len(_results) > 32:
             _results.popitem(last=False)
     return {**result, 'cached': False}
+
+
+def _example_scores(ids, values):
+    if core is not None:
+        return core.OutfitScores(ids, values.tolist())
+    learned = {}
+    for index, score in zip(ids, values, strict=True):
+        learned[index] = max(learned.get(index, -1), float(score))
+    return learned
+
+
+def _augment(indices, learned):
+    if core is not None:
+        return np.asarray(learned.augment(indices.tolist()), dtype=np.int64)
+    extra = [i for i, _ in sorted(learned.items(), key=lambda pair: -pair[1])[:120]]
+    return np.asarray(list(dict.fromkeys([*indices.tolist(), *extra])), dtype=np.int64)
+
+
+def _rank_candidates(indices, scores, learned, full):
+    if core is not None:
+        single = scores.dtype == np.float32
+        order, values = learned.rank(indices.astype('<i8', copy=False).tobytes(),
+                                     scores.astype('<f4' if single else '<f8', copy=False).tobytes(),
+                                     single, full)
+        return np.asarray(order, dtype=np.int64), np.asarray(values, dtype=scores.dtype)
+    for n, index in enumerate(indices):
+        if index in learned:
+            scores[n] = max(float(scores[n]), learned[index])
+    order = np.argsort(-scores, kind='stable')
+    return (order if full else order[:120]), scores
 
 
 def _native_palette(image, garment):

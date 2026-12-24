@@ -39,37 +39,41 @@ def catalog_meta(cur, *, xyx=False):
     )
 
 
-def rating_joins(*, xyx=False):
+def rating_joins(*, xyx=False, removed=False):
     prefix = "xyx_" if xyx else ""
+    scope = f"WHERE song_id IN (SELECT id FROM {prefix}songs WHERE is_removed IS TRUE)" if removed else ""
     return f"""
         LEFT JOIN (
             SELECT song_id, AVG(level)::float AS average, COUNT(*) AS votes
-            FROM {prefix}perceived_difficulty GROUP BY song_id
+            FROM {prefix}perceived_difficulty {scope} GROUP BY song_id
         ) rating ON rating.song_id = s.id
         LEFT JOIN (
             SELECT song_id, COUNT(*) AS favorites
-            FROM {prefix}user_favorites GROUP BY song_id
+            FROM {prefix}user_favorites {scope} GROUP BY song_id
         ) fav ON fav.song_id = s.id
     """
 
 
-def catalog_rows(cur, artists, timing, *, xyx_fields=None, removed=False):
+def catalog_rows(cur, artists, timing, *, xyx_fields=None, removed=False, removed_image=None):
     timing.mark("list")
     rows = cur.fetchall()
     timing.mark("fetch")
     plays = "xyx_play_logs" if xyx_fields else "play_logs"
-    cur.execute(f"SELECT song_id, COUNT(*) FROM {plays} GROUP BY song_id")
+    if removed:
+        cur.execute(f"SELECT song_id, COUNT(*) FROM {plays} WHERE song_id = ANY(%s) GROUP BY song_id",
+                    ([r[0] for r in rows],))
+    else:
+        cur.execute(f"SELECT song_id, COUNT(*) FROM {plays} GROUP BY song_id")
     by_id = dict(cur.fetchall())
     timing.mark("plays")
-    if core is not None and not removed:
+    if core is not None:
         videos = video_rows(cur)
         timing.mark("videos")
-        columns = core.catalog_columns(rows, by_id, videos, set(_YOUTUBE_VIEW_ONLY_CHANNEL_IDS),
-                                       artists, xyx_fields is not None, is_ai_artist, extract_youtube_video_id)
-        if tuple(columns) != CatalogRow._fields:
-            raise ValueError("Catalog model and native columns disagree")
+        catalog = core.catalog_rows(rows, by_id, videos, set(_YOUTUBE_VIEW_ONLY_CHANNEL_IDS),
+                                    artists, xyx_fields is not None, is_ai_artist, extract_youtube_video_id,
+                                    removed, removed_image)
         timing.mark("rust")
-        return columns
+        return catalog
     videos = load_youtube_view_data(cur)
     timing.mark("videos")
 

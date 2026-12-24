@@ -104,3 +104,60 @@ class CacheTests(unittest.TestCase):
             self.assertIn(expected, output)
         for forbidden in ("17777777", "wrong", "203.0.113.1", "secret"):
             self.assertNotIn(forbidden, output)
+
+
+class CatalogResponseTests(unittest.TestCase):
+    def test_pmang_priority_aliases_and_decimal_bpm(self):
+        from decimal import Decimal
+        from routers import pmang_songs
+
+        app = FastAPI()
+        app.include_router(pmang_songs.router)
+        sources = [
+            (1, 'First', 'Artist', 'first-url', ['Exact', '별 칭', '共 同']),
+            (2, 'exact', 'Artist', 'exact-url', ['공통']),
+            (3, 'second', 'Artist', 'second-url', ['별칭']),
+            (4, 'Exact', 'Artist', 'later-url', None),
+        ]
+        rows = [(i, name, ' Ar\tTIST', 4, Decimal('153.875'), None, '', 0, None, 50+i, url, 3)
+                for i, (name, url) in enumerate([(' exa\u3000ct', ''), ('별칭', '  '), ('共 同', ' direct '),
+                                                  ('unmatched', None)], 1)]
+        with patch.object(pmang_songs, 'get_conn') as db:
+            cursor = db.return_value.__enter__.return_value.cursor.return_value.__enter__.return_value
+            cursor.fetchall.side_effect = [rows, sources, [], []]
+            with TestClient(app) as client:
+                result = client.get('/api/pmang-songs').json()
+                self.assertEqual(client.get('/api/pmang-songs').json(), [])
+        self.assertEqual([s['matched_song_id'] for s in result], [2, 1, 1, None])
+        self.assertEqual([s['youtube_url'] for s in result], ['exact-url', 'first-url', 'direct', None])
+        self.assertEqual(result[0]['aliases'], ['공통'])
+        self.assertEqual(result[-1]['aliases'], [])
+        self.assertEqual(result[1]['bpm'], 153.875)
+        self.assertIsNone(result[1]['bpm_max'])
+        self.assertTrue(all(set(s) == set(pmang_songs.PmangSongListItem.model_fields) for s in result))
+
+    def test_private_image_and_alias_policy_across_formats(self):
+        from routers import xyx_songs
+
+        app = FastAPI()
+        app.include_router(xyx_songs.router)
+        source = (7, '테스트', 'A', 6.5, 130.25, None, 20, False, '2:00', True, '',
+                  False, 7, ' rnr_image\\a.png ', ' 한국 ', ['한국', '  ', ' alias ', 'alias'],
+                  ['A', '다른 이름', ' 다른 이름 '], None, True, 2.675, 1, 2)
+        with patch.object(xyx_songs, 'get_conn') as db, patch.object(xyx_songs, 'require_admin'), \
+                patch.object(xyx_songs, '_static_asset_exists', side_effect=lambda prefix, _: prefix == ''):
+            cur = db.return_value.__enter__.return_value.cursor.return_value.__enter__.return_value
+            cur.fetchall.side_effect = [[('Ａ',)], [source], [(7, 17)], []] * 2
+            with TestClient(app) as client:
+                url = '/api/xyx/songs/removed'
+                plain = client.get(url)
+                compact = client.get(url, headers={'accept': SongCatalog.compact})
+        self.assertIn('cache;desc=private', plain.headers['server-timing'])
+        row, = plain.json()
+        self.assertEqual({k: v[0] for k, v in compact.json()['columns'].items()}, row)
+        self.assertEqual(row['image'], 'rnr_image/a.png')
+        self.assertEqual(row['aliases'], ['한국', 'alias'])
+        self.assertEqual(row['artist_aliases'], ['다른 이름'])
+        self.assertTrue(row['is_ai'] and row['is_removed'])
+        self.assertEqual(row['play_count'], 17)
+        self.assertEqual(row['user_level_avg'], 2.67)

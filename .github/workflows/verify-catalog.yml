@@ -29,7 +29,7 @@ jobs:
         run: node frontend/scripts/check-shop-rollout.mjs capture "$RUNNER_TEMP/assets.json"
       - name: Watch frontend assets during the rollout
         if: inputs.rollout
-        run: node frontend/scripts/check-shop-rollout.mjs watch "$RUNNER_TEMP/assets.json"
+        run: node frontend/scripts/check-shop-rollout.mjs watch "$RUNNER_TEMP/assets.json" "$GITHUB_SHA"
       - name: Verify catalog, rankings and health
         working-directory: frontend
         env:

@@ -1,8 +1,9 @@
-from fastapi import APIRouter
+from fastapi import APIRouter, Response
 from pydantic import BaseModel
 from typing import Optional
 
 from database import get_conn
+from native_core import core
 
 router = APIRouter(prefix="/api", tags=["pmang_songs"])
 
@@ -36,9 +37,9 @@ def get_pmang_songs():
             cur.execute(
                 """
                 SELECT
-                  p.id, p.name, p.artist, p.level,
-                  p.bpm, p.bpm_max, p.bpm_display, p.combo,
-                  p.image, p.game_index, p.youtube_url,
+                  p.id, p.name, p.artist, p.level::bigint,
+                  p.bpm::float, p.bpm_max::float, p.bpm_display, p.combo,
+                  p.image, p.game_index::bigint, p.youtube_url,
                   COALESCE(f.favorite_count, 0) AS favorite_count
                 FROM pmang_songs p
                 LEFT JOIN (
@@ -58,12 +59,12 @@ def get_pmang_songs():
                   s.name,
                   s.artist,
                   s.youtube_url,
-                  COALESCE(array_agg(DISTINCT sa.alias) FILTER (
-                    WHERE sa.alias IS NOT NULL AND sa.alias <> ''
-                  ), ARRAY[]::text[]) AS aliases
+                  sa.aliases
                 FROM songs s
-                LEFT JOIN song_aliases sa ON s.id = sa.song_id
-                GROUP BY s.id, s.name, s.artist, s.youtube_url, s.file_order
+                LEFT JOIN (
+                  SELECT song_id, array_agg(DISTINCT alias ORDER BY alias) AS aliases
+                  FROM song_aliases WHERE alias <> '' GROUP BY song_id
+                ) sa ON s.id = sa.song_id
                 ORDER BY
                   (NULLIF(s.youtube_url, '') IS NOT NULL) DESC,
                   s.file_order DESC NULLS LAST,
@@ -71,6 +72,9 @@ def get_pmang_songs():
                 """
             )
             song_rows = cur.fetchall()
+
+    if core is not None:
+        return Response(core.pmang_json(pmang_rows, song_rows), media_type="application/json")
 
     exact_matches: dict[tuple[str, str], dict] = {}
     alias_matches: dict[tuple[str, str], dict] = {}
