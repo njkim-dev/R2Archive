@@ -55,6 +55,16 @@ for(const width of [1440,390]){
         console.log('SEARCH',tag,q,Date.now()-start)
      }
    })
+   await step(tag+' filters',async()=>{
+      await search.fill('')
+      const channel=page.locator('[data-channel="moon"]:visible').first()
+      await channel.click()
+      await row(page).waitFor()
+      await search.fill('한글')
+      await target(page).waitFor({state:'hidden'})
+      await page.locator('[data-channel="sun"]:visible').first().click()
+      await target(page).waitFor()
+   })
    await step(tag+' detail + link + back',async()=>{
      await search.fill('한글')
      await target(page).click()

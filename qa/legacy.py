@@ -56,7 +56,38 @@ def sample(paths):
             path.write_text(body)
         else:
             previous=path.read_text()
-            if previous!=body:
+            if url=='pmang-songs':
+                import psycopg2
+                from database import DB_CONFIG
+                old=json.loads(previous)
+                assert [x['id'] for x in old]==[x['id'] for x in data]
+                with psycopg2.connect(**DB_CONFIG) as con,con.cursor() as cur:
+                    cur.execute("SELECT id,name,artist,is_removed IS TRUE AND game_release_date IS NULL FROM songs ORDER BY file_order DESC,id DESC")
+                    sources=cur.fetchall()
+                    cur.execute("SELECT song_id,alias FROM song_aliases ORDER BY alias")
+                    aliases={}
+                    for i,a in cur.fetchall():aliases.setdefault(i,[]).append(a)
+                hidden={i for i,n,ar,private in sources if private}
+                changed=[]
+                def norm(v):return ''.join(v.casefold().split())
+                exact={}
+                alternate={}
+                for i,n,ar,private in sources:
+                    if private: continue
+                    exact.setdefault((norm(n),norm(ar)),i)
+                    for a in aliases.get(i,[]):alternate.setdefault((norm(a),norm(ar)),i)
+                for a,b in zip(old,data,strict=True):
+                    k=norm(b['name']),norm(b['artist'])
+                    target=exact.get(k,alternate.get(k))
+                    assert b['matched_song_id']==target and b['aliases']==aliases.get(target,[]),(a,b,target)
+                    assert b['matched_song_id'] not in hidden
+                    if a==b:continue
+                    assert a['matched_song_id'] in hidden,(a,b)
+                    assert {k for k in a if a[k]!=b[k]} <= {'matched_song_id','aliases'}
+                    changed.append([a['id'],a['matched_song_id'],target])
+                print('PMANG ALL SOURCES VALIDATED',len(data),'PRIVATE FIX ONLY',len(changed),changed)
+                assert changed
+            elif previous!=body:
                 i=next((i for i,(a,b) in enumerate(zip(previous,body)) if a!=b),0)
                 print('DIFFERENCE',url,user,previous[max(i-45,0):i+40],body[max(i-45,0):i+40])
                 failures.append(url)

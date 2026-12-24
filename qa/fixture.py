@@ -32,6 +32,7 @@ with psycopg2.connect(**DB_CONFIG) as conn, conn.cursor() as cur:
     cur.execute("""
       UPDATE songs SET name='PRIVATE-KR-CANARY',game_release_date=NULL WHERE id=23;
       INSERT INTO song_aliases VALUES (23,'HIDDEN-ALIAS-CANARY');
+      UPDATE pmang_songs p SET name=CASE WHEN p.id%3=0 THEN ' ALIAS '||p.id WHEN p.id%13=0 THEN 'unknown' ELSE 'Song '||(p.id/3) END;
       UPDATE pmang_songs SET name='한글 星河 リズム C++ & (A)',level=8 WHERE id=75;
       UPDATE pmang_songs SET youtube_url='', level=level*2,image='pmang_image/album/'||(id/3)::text||'.jpg';
       CREATE TABLE personal_categories(id int,name text,is_public bool,category_code text,created_at timestamp,owner_id int,allow_contributions bool,allow_edits bool);
