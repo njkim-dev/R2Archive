@@ -1,6 +1,7 @@
 mod catalog;
 mod images;
 mod pose;
+mod pmang;
 mod scoring;
 
 use pyo3::exceptions::PyValueError;
@@ -63,7 +64,9 @@ fn clear_magenta<'py>(
 #[pymodule]
 fn r2_texture_native(module: &Bound<'_, PyModule>) -> PyResult<()> {
     module.add_function(wrap_pyfunction!(clear_magenta, module)?)?;
-    module.add_function(wrap_pyfunction!(catalog::catalog_columns, module)?)?;
+    module.add_class::<catalog::Catalog>()?;
+    module.add_function(wrap_pyfunction!(catalog::catalog_rows, module)?)?;
+    module.add_function(wrap_pyfunction!(pmang::pmang_json, module)?)?;
     module.add_function(wrap_pyfunction!(images::palette, module)?)?;
     module.add_function(wrap_pyfunction!(images::threshold, module)?)?;
     module.add_function(wrap_pyfunction!(images::indexed_tga, module)?)?;
