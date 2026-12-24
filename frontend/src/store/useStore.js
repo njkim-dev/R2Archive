@@ -37,6 +37,8 @@ function readShowSongCategories() {
   }
 }
 
+let catalogRequest = null
+
 const useStore = create((set, get) => ({
   user: null,
   authLoaded: false,
@@ -44,13 +46,16 @@ const useStore = create((set, get) => ({
   isAdmin: false,
   adminLoaded: false,
   refreshUser: async () => {
+    const initial = !get().authLoaded
     try {
       const { user } = await getAuthMe()
       if (user?.provider) {
         try { localStorage.setItem('r2b_last_provider', user.provider) } catch {}
       }
       set({ user: user || null, authLoaded: true, adminLoaded: !user })
-      get().refreshPersonalCategoryFilters()
+      if (!initial || (!catalogRequest && !get().personalCategoryFiltersLoaded)) {
+        get().refreshPersonalCategoryFilters()
+      }
       if (user) {
         get().refreshFlags()
         get().refreshPmangFavorites()
@@ -65,7 +70,9 @@ const useStore = create((set, get) => ({
       }
     } catch {
       set({ user: null, authLoaded: true, favorites: new Set(), played: new Set(), playedAll: new Set(), pmangFavorites: new Set(), flagFavorite: false, flagMyPlayed: false, isAdmin: false, adminLoaded: true, pmangYoutubeCandidates: [] })
-      get().refreshPersonalCategoryFilters()
+      if (!initial || (!catalogRequest && !get().personalCategoryFiltersLoaded)) {
+        get().refreshPersonalCategoryFilters()
+      }
     }
   },
   setUser: (user) => set({ user }),
@@ -190,14 +197,25 @@ const useStore = create((set, get) => ({
   },
   loading: true,
   error: null,
-  loadCatalog: async () => {
-    set({ loading: true, error: null })
+  loadCatalog: () => {
+    const includeRemoved = get().removedMode !== 'exclude'
+    if (catalogRequest?.includeRemoved === includeRemoved) return catalogRequest.promise
+    const promise = get().fetchCatalog(includeRemoved).finally(() => {
+      if (catalogRequest?.promise === promise) catalogRequest = null
+    })
+    catalogRequest = { includeRemoved, promise }
+    return promise
+  },
+  fetchCatalog: async includeRemoved => {
+    const initial = !get().meta
+    if (initial) set({ loading: true, error: null })
     try {
       const [songs, meta, personalCategoryFilters] = await Promise.all([
-        getSongs(get().removedMode !== 'exclude'),
+        getSongs(includeRemoved),
         getMeta(),
         getPersonalCategoryFilters().catch(() => []),
       ])
+      if ((get().removedMode !== 'exclude') !== includeRemoved) return false
       const filters = normalizeDetailedFilters(get(), meta)
       if (filters.personalCategoryId != null && !personalCategoryFilters.some(category => Number(category.id) === filters.personalCategoryId)) {
         filters.personalCategoryId = null
@@ -213,6 +231,7 @@ const useStore = create((set, get) => ({
       })
       return true
     } catch (err) {
+      if (!initial || (get().removedMode !== 'exclude') !== includeRemoved) return false
       const detail = err?.response?.data?.detail
       set({
         loading: false,

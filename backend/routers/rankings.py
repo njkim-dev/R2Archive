@@ -91,121 +91,54 @@ def list_song_rankings(request: Request, group_id: Optional[int] = None, speed: 
             cur.execute(
                 """
                 WITH user_best AS (
-                    SELECT DISTINCT ON (r.song_id, COALESCE(r.user_id::text, 'anon:' || r.anon_id))
-                           r.song_id,
-                           r.user_id,
-                           COALESCE(u.nickname, r.nickname) AS nickname,
-                           r.score,
-                           r.judgment_percent,
-                           r.combo,
-                           r.visibility,
-                           r.speed,
-                           r.created_at
+                    SELECT DISTINCT ON (r.song_id, r.user_id)
+                           r.song_id, r.user_id, r.nickname, r.score, r.judgment_percent,
+                           r.combo, r.visibility, r.speed, r.created_at
                     FROM records r
-                    LEFT JOIN users u ON u.id = r.user_id
                     WHERE r.judgment_percent IS NOT NULL
                       AND r.visibility = 'public'
                       AND (%s = 'all' OR r.speed = %s)
                       AND NOT r.is_manual AND r.user_id IS NOT NULL AND r.screenshot_path IS NOT NULL
-                    ORDER BY r.song_id,
-                             COALESCE(r.user_id::text, 'anon:' || r.anon_id),
-                             r.judgment_percent DESC NULLS LAST,
-                             r.created_at ASC
-                ),
-                ranked AS (
-                    SELECT song_id, user_id, nickname, score, judgment_percent, combo, visibility, speed,
-                           ROW_NUMBER() OVER (
-                               PARTITION BY song_id
-                               ORDER BY judgment_percent DESC NULLS LAST, created_at ASC
-                           ) AS song_rn,
+                    ORDER BY r.song_id, r.user_id, r.judgment_percent DESC, r.created_at ASC
+                ), winners AS (
+                    SELECT DISTINCT ON (song_id) *,
                            COUNT(*) OVER (PARTITION BY song_id) AS total_records
                     FROM user_best
+                    ORDER BY song_id, judgment_percent DESC, created_at ASC, user_id::text
                 )
-                SELECT song_id, user_id, nickname, score, judgment_percent, combo, visibility, speed, total_records
-                FROM ranked
-                WHERE song_rn = 1
+                SELECT w.song_id, w.user_id, COALESCE(u.nickname, w.nickname),
+                       w.score, w.judgment_percent, w.combo, w.visibility, w.speed, w.total_records
+                FROM winners w LEFT JOIN users u ON u.id = w.user_id
+                ORDER BY w.song_id
                 """,
                 (speed, speed),
             )
             overall_rows = cur.fetchall()
-
-            group_rows: list = []
-            if viewer_uid is not None:
-                if group_id is not None:
-                    cur.execute(
-                        "SELECT 1 FROM group_members WHERE group_id = %s AND user_id = %s",
-                        (group_id, viewer_uid),
+            group_rows = []
+            if viewer_uid is not None and overall_rows:
+                cur.execute(
+                    """
+                    WITH members AS (
+                        SELECT DISTINCT them.user_id
+                        FROM group_members me
+                        JOIN group_members them ON them.group_id = me.group_id
+                        WHERE me.user_id = %s AND (%s IS NULL OR me.group_id = %s)
                     )
-                    if cur.fetchone():
-                        cur.execute(
-                            """
-                            WITH user_best AS (
-                                SELECT DISTINCT ON (r.song_id, r.user_id)
-                                       r.song_id, r.user_id,
-                                       COALESCE(u.nickname, r.nickname) AS nickname,
-                                       r.score, r.judgment_percent, r.combo, r.visibility, r.speed, r.created_at
-                                FROM records r
-                                JOIN users u ON u.id = r.user_id
-                                JOIN group_members gm ON gm.user_id = r.user_id AND gm.group_id = %s
-                                WHERE r.judgment_percent IS NOT NULL
-                                  AND r.visibility IN ('public', 'group')
-                                  AND (%s = 'all' OR r.speed = %s)
-                                  AND NOT r.is_manual AND r.user_id IS NOT NULL AND r.screenshot_path IS NOT NULL
-                                ORDER BY r.song_id, r.user_id,
-                                         r.judgment_percent DESC NULLS LAST, r.created_at ASC
-                            ),
-                            ranked AS (
-                                SELECT song_id, user_id, nickname, score, judgment_percent, combo, visibility, speed,
-                                       ROW_NUMBER() OVER (
-                                           PARTITION BY song_id
-                                           ORDER BY judgment_percent DESC NULLS LAST, created_at ASC
-                                       ) AS song_rn
-                                FROM user_best
-                            )
-                            SELECT song_id, user_id, nickname, score, judgment_percent, combo, visibility, speed
-                            FROM ranked WHERE song_rn = 1
-                            """,
-                            (group_id, speed, speed),
-                        )
-                        group_rows = cur.fetchall()
-                else:
-                    cur.execute(
-                        """
-                        WITH my_group_users AS (
-                            SELECT DISTINCT them.user_id
-                            FROM group_members me
-                            JOIN group_members them ON them.group_id = me.group_id
-                            WHERE me.user_id = %s
-                        ),
-                        user_best AS (
-                            SELECT DISTINCT ON (r.song_id, r.user_id)
-                                   r.song_id, r.user_id,
-                                   COALESCE(u.nickname, r.nickname) AS nickname,
-                                   r.score, r.judgment_percent, r.combo, r.visibility, r.speed, r.created_at
-                            FROM records r
-                            JOIN users u ON u.id = r.user_id
-                            JOIN my_group_users mgu ON mgu.user_id = r.user_id
-                            WHERE r.judgment_percent IS NOT NULL
-                              AND r.visibility IN ('public', 'group')
-                              AND (%s = 'all' OR r.speed = %s)
-                              AND NOT r.is_manual AND r.user_id IS NOT NULL AND r.screenshot_path IS NOT NULL
-                            ORDER BY r.song_id, r.user_id,
-                                     r.judgment_percent DESC NULLS LAST, r.created_at ASC
-                        ),
-                        ranked AS (
-                            SELECT song_id, user_id, nickname, score, judgment_percent, combo, visibility, speed,
-                                   ROW_NUMBER() OVER (
-                                       PARTITION BY song_id
-                                       ORDER BY judgment_percent DESC NULLS LAST, created_at ASC
-                                   ) AS song_rn
-                            FROM user_best
-                        )
-                        SELECT song_id, user_id, nickname, score, judgment_percent, combo, visibility, speed
-                        FROM ranked WHERE song_rn = 1
-                        """,
-                        (viewer_uid, speed, speed),
-                    )
-                    group_rows = cur.fetchall()
+                    SELECT DISTINCT ON (r.song_id)
+                           r.song_id, r.user_id, u.nickname, r.score, r.judgment_percent,
+                           r.combo, r.visibility, r.speed
+                    FROM records r
+                    JOIN members m ON m.user_id = r.user_id
+                    JOIN users u ON u.id = r.user_id
+                    WHERE r.judgment_percent IS NOT NULL
+                      AND r.visibility IN ('public', 'group')
+                      AND (%s = 'all' OR r.speed = %s)
+                      AND NOT r.is_manual AND r.screenshot_path IS NOT NULL
+                    ORDER BY r.song_id, r.judgment_percent DESC, r.created_at ASC, r.user_id
+                    """,
+                    (viewer_uid, group_id, group_id, speed, speed),
+                )
+                group_rows = cur.fetchall()
 
     group_map: dict[int, RankingTop] = {}
     for r in group_rows:

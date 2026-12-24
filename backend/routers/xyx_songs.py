@@ -3,6 +3,8 @@ from pathlib import Path
 
 from auth import get_current_user_id, require_admin, require_user_id
 from database import get_conn
+from catalog_queries import catalog_meta, play_counts as fetch_play_counts
+from catalog_cache import xyx_list, xyx_meta
 from ai_artists import is_ai_artist, load_ai_artists
 from models import BpmPoint, MetaResponse, PlayLogCreate, SongDetail, SongListItem, SongServerCounterpart
 from rate_limit import limiter
@@ -145,21 +147,14 @@ def _rows_to_song_items(
     return songs
 
 
-def _fetch_song_items(removed: bool = False, request: Request | None = None) -> list[SongListItem]:
+def _fetch_song_items(removed: bool = False, request: Request | None = None, ai_artists=None) -> list[SongListItem]:
     where_sql = REMOVED_ALIAS_SQL if removed else ACTIVE_ALIAS_SQL
     with get_conn() as conn:
         with conn.cursor() as cur:
-            ai_artists = load_ai_artists(cur)
+            if ai_artists is None:
+                ai_artists = load_ai_artists(cur)
             include_removed_korea_names = removed or (request is not None and _is_admin(cur, request))
-            cur.execute(
-                "SELECT s.name, s.artist, COUNT(*) "
-                "FROM xyx_play_logs pl "
-                "JOIN xyx_songs s ON s.id = pl.song_id "
-                f"WHERE {where_sql} "
-                "GROUP BY s.name, s.artist"
-            )
-            play_counts = {(r[0], r[1]): r[2] for r in cur.fetchall()}
-
+            play_counts = fetch_play_counts(cur, xyx=True, removed=removed)
             cur.execute(
                 """
                 WITH visible_korea_songs AS (
@@ -248,62 +243,19 @@ def _fetch_song_items(removed: bool = False, request: Request | None = None) -> 
 
 @router.get("/xyx/meta", response_model=MetaResponse)
 def get_xyx_meta():
-    with get_conn() as conn:
-        with conn.cursor() as cur:
-            cur.execute(f"SELECT COUNT(*) FROM xyx_songs WHERE {ACTIVE_SQL}")
-            total_count = cur.fetchone()[0]
+    return xyx_meta.response(_load_meta)
 
-            cur.execute(f"SELECT COUNT(*) FROM xyx_songs WHERE stat IS TRUE AND {ACTIVE_SQL}")
-            new_count = cur.fetchone()[0]
 
-            cur.execute(
-                "SELECT COUNT(DISTINCT (s.name, s.artist)) "
-                "FROM xyx_play_logs pl JOIN xyx_songs s ON s.id = pl.song_id "
-                f"WHERE {ACTIVE_ALIAS_SQL}"
-            )
-            played_count = cur.fetchone()[0]
-
-            cur.execute(
-                "SELECT COUNT(*) FROM xyx_songs "
-                f"WHERE change_bpm IS NOT NULL AND change_bpm != '' AND {ACTIVE_SQL}"
-            )
-            change_count = cur.fetchone()[0]
-
-            cur.execute(
-                "SELECT artist FROM xyx_songs "
-                f"WHERE artist IS NOT NULL AND artist != '' AND {ACTIVE_SQL} "
-                "GROUP BY artist ORDER BY COUNT(*) DESC LIMIT 20"
-            )
-            top_artists = [r[0] for r in cur.fetchall()]
-
-            cur.execute(
-                "SELECT COALESCE(FLOOR(MIN(bpm))::int, 0), COALESCE(CEIL(MAX(bpm))::int, 300) "
-                f"FROM xyx_songs WHERE bpm IS NOT NULL AND {ACTIVE_SQL}"
-            )
-            bpm_row = cur.fetchone()
-
-            cur.execute(
-                "SELECT COALESCE(MIN(level)::float, 0.5), COALESCE(MAX(level)::float, 12.0) "
-                f"FROM xyx_songs WHERE level IS NOT NULL AND {ACTIVE_SQL}"
-            )
-            level_row = cur.fetchone()
-
-    return MetaResponse(
-        total_count=total_count,
-        new_count=new_count,
-        played_count=played_count,
-        change_count=change_count,
-        top_artists=top_artists,
-        bpm_min=bpm_row[0],
-        bpm_max=bpm_row[1],
-        level_min=level_row[0],
-        level_max=level_row[1],
-    )
+def _load_meta():
+    with get_conn() as conn, conn.cursor() as cur:
+        return catalog_meta(cur, xyx=True)
 
 
 @router.get("/xyx/songs", response_model=list[SongListItem])
 def get_xyx_songs(request: Request):
-    return _fetch_song_items(removed=False, request=request)
+    if get_current_user_id(request) is not None:
+        return _fetch_song_items(request=request)
+    return xyx_list.response(lambda artists: _fetch_song_items(ai_artists=artists), get_conn)
 
 
 @router.get("/xyx/songs/removed", response_model=list[SongListItem])

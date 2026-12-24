@@ -1,6 +1,8 @@
 from fastapi import APIRouter, HTTPException, Request
 from auth import get_current_user_id, require_admin
 from database import get_conn
+from catalog_queries import catalog_meta, play_counts as fetch_play_counts
+from catalog_cache import kr_lists, kr_meta
 from ai_artists import is_ai_artist, load_ai_artists
 from models import SongListItem, SongDetail, MetaResponse, BpmPoint, PlayLogCreate, SongServerCounterpart
 from rate_limit import limiter
@@ -63,57 +65,12 @@ def _is_admin(cur, request: Request) -> bool:
 
 @router.get("/meta", response_model=MetaResponse)
 def get_meta():
-    with get_conn() as conn:
-        with conn.cursor() as cur:
-            cur.execute(f"SELECT COUNT(*) FROM songs WHERE {ACTIVE_SONG_SQL}")
-            total_count = cur.fetchone()[0]
+    return kr_meta.response(_load_meta)
 
-            cur.execute(f"SELECT COUNT(*) FROM songs WHERE stat IS TRUE AND {ACTIVE_SONG_SQL}")
-            new_count = cur.fetchone()[0]
 
-            cur.execute(
-                "SELECT COUNT(DISTINCT (s.name, s.artist)) "
-                "FROM play_logs pl JOIN songs s ON s.id = pl.song_id "
-                f"WHERE {ACTIVE_SONG_ALIAS_SQL}"
-            )
-            played_count = cur.fetchone()[0]
-
-            cur.execute(
-                "SELECT COUNT(*) FROM songs "
-                f"WHERE change_bpm IS NOT NULL AND change_bpm != '' AND {ACTIVE_SONG_SQL}"
-            )
-            change_count = cur.fetchone()[0]
-
-            cur.execute(
-                "SELECT artist FROM songs "
-                f"WHERE artist IS NOT NULL AND artist != '' AND {ACTIVE_SONG_SQL} "
-                "GROUP BY artist ORDER BY COUNT(*) DESC LIMIT 20"
-            )
-            top_artists = [r[0] for r in cur.fetchall()]
-
-            cur.execute(
-                "SELECT COALESCE(FLOOR(MIN(bpm))::int, 0), COALESCE(CEIL(MAX(bpm))::int, 300) "
-                f"FROM songs WHERE bpm IS NOT NULL AND {ACTIVE_SONG_SQL}"
-            )
-            bpm_row = cur.fetchone()
-
-            cur.execute(
-                "SELECT COALESCE(MIN(level)::float, 0.5), COALESCE(MAX(level)::float, 12.0) "
-                f"FROM songs WHERE level IS NOT NULL AND {ACTIVE_SONG_SQL}"
-            )
-            level_row = cur.fetchone()
-
-    return MetaResponse(
-        total_count=total_count,
-        new_count=new_count,
-        played_count=played_count,
-        change_count=change_count,
-        top_artists=top_artists,
-        bpm_min=bpm_row[0],
-        bpm_max=bpm_row[1],
-        level_min=level_row[0],
-        level_max=level_row[1],
-    )
+def _load_meta():
+    with get_conn() as conn, conn.cursor() as cur:
+        return catalog_meta(cur, xyx=False)
 
 
 @router.get("/songs/recent")
@@ -132,17 +89,15 @@ def get_recent_songs():
 @router.get("/songs", response_model=list[SongListItem])
 def get_songs(include_removed: bool = False):
     """전체 곡 목록 — 클라이언트 사이드 필터링용."""
+    return kr_lists[int(include_removed)].response(
+        lambda artists: _load_songs(include_removed, artists), get_conn,
+    )
+
+
+def _load_songs(include_removed, ai_artists):
     with get_conn() as conn:
         with conn.cursor() as cur:
-            ai_artists = load_ai_artists(cur)
-            # 전체 기간 재생수 — name+artist 기준 집계 (동일 곡 다중 ID 대응)
-            cur.execute(
-                "SELECT s.name, s.artist, COUNT(*) FROM play_logs pl "
-                "JOIN songs s ON s.id = pl.song_id "
-                f"WHERE {ACTIVE_SONG_ALIAS_SQL} "
-                "GROUP BY s.name, s.artist"
-            )
-            play_counts: dict[tuple, int] = {(r[0], r[1]): r[2] for r in cur.fetchall()}
+            play_counts = fetch_play_counts(cur)
 
             cur.execute(
                 "SELECT song_id, AVG(level)::float, COUNT(*) "
@@ -168,29 +123,20 @@ def get_songs(include_removed: bool = False):
                 "smgm.group_id AS same_music_group_id, "
                 "COALESCE(s.is_removed, FALSE) AS is_removed "
                 "FROM songs s "
-                "LEFT JOIN LATERAL ("
-                "  SELECT array_agg(DISTINCT sa.alias) FILTER ("
-                "    WHERE NULLIF(TRIM(sa.alias), '') IS NOT NULL"
-                "  ) AS aliases "
-                "  FROM song_aliases sa "
-                "  WHERE sa.song_id = s.id"
-                ") song_aliases ON TRUE "
-                "LEFT JOIN LATERAL ("
-                "  SELECT array_agg(DISTINCT aa.alias) FILTER ("
-                "    WHERE NULLIF(TRIM(aa.alias), '') IS NOT NULL"
-                "  ) AS aliases "
-                "  FROM artist_aliases aa "
-                "  WHERE aa.server = 'kr' "
-                "    AND aa.artist = s.artist"
-                ") artist_aliases ON TRUE "
-                "LEFT JOIN LATERAL ("
-                "  SELECT MIN(x.name) AS xyx_name "
-                "  FROM song_server_links l "
-                "  JOIN xyx_songs x ON x.id = l.xyx_song_id "
-                "  WHERE l.kr_song_id = s.id "
-                "    AND l.confidence = 100 "
-                "    AND COALESCE(x.is_removed, FALSE) IS FALSE"
-                ") xyx_match ON TRUE "
+                "LEFT JOIN ("
+                "  SELECT song_id, array_agg(DISTINCT alias) AS aliases "
+                "  FROM song_aliases WHERE NULLIF(TRIM(alias), '') IS NOT NULL GROUP BY song_id"
+                ") song_aliases ON song_aliases.song_id = s.id "
+                "LEFT JOIN ("
+                "  SELECT artist, array_agg(DISTINCT alias) AS aliases "
+                "  FROM artist_aliases WHERE server = 'kr' AND NULLIF(TRIM(alias), '') IS NOT NULL "
+                "  GROUP BY artist"
+                ") artist_aliases ON artist_aliases.artist = s.artist "
+                "LEFT JOIN ("
+                "  SELECT l.kr_song_id, MIN(x.name) AS xyx_name "
+                "  FROM song_server_links l JOIN xyx_songs x ON x.id = l.xyx_song_id "
+                "  WHERE l.confidence = 100 AND x.is_removed IS NOT TRUE GROUP BY l.kr_song_id"
+                ") xyx_match ON xyx_match.kr_song_id = s.id "
                 "LEFT JOIN same_music_group_members smgm "
                 "  ON smgm.server = 'kr' AND smgm.song_id = s.id "
                 "WHERE (COALESCE(s.is_removed, FALSE) IS FALSE "

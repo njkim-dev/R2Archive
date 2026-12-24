@@ -22,6 +22,11 @@ import numpy as np
 from PIL import Image
 from shop_pose import read_animation, local_pose
 
+try:
+    from r2_texture_native import clear_magenta as _native_clear
+except ImportError:
+    _native_clear = None
+
 
 SCHEMA = 'shop-assets-v4-static-stand-m80-f0'
 SCRIPT_FILES = ['rnr_script/shop.txt', 'rnr_script/shop.bin', 'rnr_script/item.csv',
@@ -330,20 +335,27 @@ def load_image(path):
         else:
             raise
     if path.suffix.lower() == '.bmp':
-        pixels = np.asarray(image).copy()
-        mask = np.all(pixels[:, :, :3] == [255, 0, 255], axis=2)
-        if mask[0].any() or mask[-1].any() or mask[:, 0].any() or mask[:, -1].any():
-            h, w = mask.shape
-            queue = collections.deque([(x, 0) for x in range(w)] + [(x, h - 1) for x in range(w)]
-                                      + [(0, y) for y in range(h)] + [(w - 1, y) for y in range(h)])
-            while queue:
-                x, y = queue.popleft()
-                if not (0 <= x < w and 0 <= y < h) or not mask[y, x]:
-                    continue
-                mask[y, x] = False
-                pixels[y, x, 3] = 0
-                queue.extend([(x - 1, y), (x + 1, y), (x, y - 1), (x, y + 1)])
-            image = Image.fromarray(pixels)
+        image = clear_magenta_edges(image)
+    return image
+
+
+def clear_magenta_edges(image):
+    if _native_clear is not None:
+        return Image.frombytes('RGBA', image.size, _native_clear(image.tobytes(), *image.size))
+    pixels = np.asarray(image).copy()
+    mask = np.all(pixels[:, :, :3] == [255, 0, 255], axis=2)
+    if mask[0].any() or mask[-1].any() or mask[:, 0].any() or mask[:, -1].any():
+        h, w = mask.shape
+        queue = collections.deque([(x, 0) for x in range(w)] + [(x, h - 1) for x in range(w)]
+                                  + [(0, y) for y in range(h)] + [(w - 1, y) for y in range(h)])
+        while queue:
+            x, y = queue.popleft()
+            if not (0 <= x < w and 0 <= y < h) or not mask[y, x]:
+                continue
+            mask[y, x] = False
+            pixels[y, x, 3] = 0
+            queue.extend([(x - 1, y), (x + 1, y), (x, y - 1), (x, y + 1)])
+        image = Image.fromarray(pixels)
     return image
 
 

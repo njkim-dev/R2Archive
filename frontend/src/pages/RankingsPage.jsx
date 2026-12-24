@@ -36,7 +36,10 @@ function compareRows(a, b, key, dir) {
 
 export default function RankingsPage() {
   const isMobile = useMobile()
-  const { songs, user } = useStore()
+  const songs = useStore(state => state.songs)
+  const user = useStore(state => state.user)
+  const authLoaded = useStore(state => state.authLoaded)
+  const setViewer = useRankingsStore(state => state.setViewer)
   const {
     rankings, rankingsBySong, groupTopBySong, myRecordsBySong, pinnedUser, pinnedRecordsBySong,
     search, searchMode, quick, flagRanked, levelMin, levelMax, category, sort,
@@ -45,11 +48,16 @@ export default function RankingsPage() {
     editMode, dirty, disableEditMode,
     invalidUrlsModal, closeInvalidUrlsModal, saveDirty,
   } = useRankingsStore()
-  const { myGroups, fetchMyGroups } = useGroupsStore()
+  const myGroups = useGroupsStore(state => state.myGroups)
+  const fetchMyGroups = useGroupsStore(state => state.fetchMyGroups)
   const [sheetOpen, setSheetOpen] = useState(false)
   const location = useLocation()
   const navigate = useNavigate()
   const { nickname: nickParam } = useParams()
+
+  useEffect(() => {
+    if (authLoaded) setViewer(user?.id ?? null)
+  }, [authLoaded, user?.id, setViewer])
 
   // 닉네임 딥링크는 조회 가능한 사용자만 고정한다.
   useEffect(() => {
@@ -78,7 +86,7 @@ export default function RankingsPage() {
 
   // 그룹에서 전달된 사용자 핀은 한 번 적용한 뒤 URL에서 제거한다.
   useEffect(() => {
-    if (!location.search) return
+    if (!location.search || !authLoaded) return
     const p = new URLSearchParams(location.search)
     const pinId = p.get('pinUser')
     const pinNick = p.get('pinNick') || ''
@@ -104,10 +112,13 @@ export default function RankingsPage() {
       if (Number.isFinite(gid)) { setActiveGroup(gid); consumed = true }
     }
     if (consumed) navigate('/rankings', { replace: true })
-  }, [location.search, navigate, setSearch, setSearchMode, pinUser, setActiveGroup])
+  }, [authLoaded, location.search, navigate, setSearch, setSearchMode, pinUser, setActiveGroup])
 
-  useEffect(() => { fetchRankings() }, [fetchRankings])
   useEffect(() => {
+    if (authLoaded) fetchRankings()
+  }, [authLoaded, user?.id, fetchRankings])
+  useEffect(() => {
+    if (!authLoaded) return
     if (user) { fetchMyRecords(); fetchMyGroups() }
     else {
       useRankingsStore.setState({
@@ -121,7 +132,7 @@ export default function RankingsPage() {
       })
       useGroupsStore.setState({ myGroups: [], loaded: false })
     }
-  }, [user, fetchMyRecords, fetchMyGroups])
+  }, [authLoaded, user, fetchMyRecords, fetchMyGroups])
 
   // 미저장 편집이 있으면 페이지 이탈을 확인한다.
   useEffect(() => {

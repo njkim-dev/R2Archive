@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useState } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { Navigate, Routes, Route, useLocation, useNavigate } from 'react-router-dom'
 import useStore from './store/useStore'
 import { isXyxMode,ARCHIVE_BASE,archivePath } from './utils/serverMode'
@@ -6,13 +6,8 @@ import { clearRestoreListParam, readRestorableListState, shouldRestoreListState 
 import { replaceCatalogHash, songCatalogHash } from './utils/catalogUrl'
 import { categoryFromLevel } from './utils/helpers'
 import { takeShopReturn } from './utils/shopUrl'
-import LoginModal from './components/LoginModal'
-import OnboardingModal from './components/OnboardingModal'
-import FeedbackModal from './components/FeedbackModal'
-import MyPageModal from './components/MyPageModal'
 import HelpTour from './components/HelpTour'
 import AnalyticsTracker from './components/AnalyticsTracker'
-import SongModal from './components/SongModal'
 import SongsPage from './pages/SongsPage'
 import PageMetadata from './components/PageMetadata'
 import './styles/archive-backdrop.css'
@@ -23,6 +18,11 @@ import { archiveSection } from './utils/archiveNavigation'
 import CreatePersonalCategoryModal, { takePendingCategoryCreate } from './components/CreatePersonalCategoryModal'
 import SecurityNotice, { shouldOpenSecurityNotice } from './components/SecurityNotice'
 
+const SongModal = lazy(() => import('./components/SongModal'))
+const MyPageModal = lazy(() => import('./components/MyPageModal'))
+const FeedbackModal = lazy(() => import('./components/FeedbackModal'))
+const LoginModal = lazy(() => import('./components/LoginModal'))
+const OnboardingModal = lazy(() => import('./components/OnboardingModal'))
 const RemovedSongsPage = lazy(() => import('./pages/RemovedSongsPage'))
 const PmangSongsPage = lazy(() => import('./pages/PmangSongsPage'))
 const RankingsPage = lazy(() => import('./pages/RankingsPage'))
@@ -42,6 +42,23 @@ const ShopEncorePage = lazy(() => import('./pages/ShopEncorePage'))
 const ShopAdminPage = lazy(() => import('./pages/ShopAdminPage'))
 const MyHomePage=lazy(()=>import('./pages/MyHomePage'))
 const ShortLinkPage = lazy(() => import('./pages/ShortLinkPage'))
+
+function Dialogs() {
+  const modalOpen = useStore(state => state.modalOpen)
+  const myPageOpen = useStore(state => state.myPageOpen)
+  const feedbackOpen = useStore(state => state.feedbackOpen)
+  const loginOpen = useStore(state => state.loginOpen)
+  const onboardingOpen = useStore(state => state.onboardingOpen)
+  return (
+    <>
+      {modalOpen && <Suspense fallback={null}><SongModal /></Suspense>}
+      {myPageOpen && <Suspense fallback={null}><MyPageModal /></Suspense>}
+      {feedbackOpen && <Suspense fallback={null}><FeedbackModal /></Suspense>}
+      {loginOpen && <Suspense fallback={null}><LoginModal /></Suspense>}
+      {onboardingOpen && <Suspense fallback={null}><OnboardingModal /></Suspense>}
+    </>
+  )
+}
 
 function CloseModalOnCataloglessRoutes() {
   const location = useLocation()
@@ -93,13 +110,20 @@ export default function App() {
   const navigate = useNavigate()
   const appLocation = useLocation()
   const [securityNoticeMode, setSecurityNoticeMode] = useState(() => shouldOpenSecurityNotice() ? 'unread' : null)
-  const { songs, loadCatalog, refreshUser, user, openOnboarding, restoreListState } = useStore()
+  const songs = useStore(state => state.songs)
+  const user = useStore(state => state.user)
+  const { loadCatalog, refreshUser, openOnboarding, restoreListState } = useStore.getState()
+  const authStarted = useRef(false)
   const xyxMode = isXyxMode()
   const portalHost = window.location.hostname === 'r2archive.com'&&!ARCHIVE_BASE
   const navigationVisible = !appLocation.pathname.startsWith('/short/')
   const standaloneNavigation = ['shop', 'encore', 'admin', 'home', 'repair'].includes(archiveSection(appLocation.pathname))
 
-  useEffect(() => { refreshUser() }, [])  // eslint-disable-line
+  useEffect(() => {
+    if (authStarted.current) return
+    authStarted.current = true
+    refreshUser()
+  }, [refreshUser])
 
   useEffect(() => {
     if (!user) return
@@ -119,7 +143,6 @@ export default function App() {
       if (fail) alert(`로그인 실패: ${params.get('reason') || '알 수 없는 오류'}`)
       const cleaned = location.pathname + location.hash
       history.replaceState(null, '', cleaned)
-      refreshUser()
       const shopReturn = takeShopReturn()
       if (!fail && shopReturn) navigate(shopReturn, { replace: true })
     }
@@ -207,12 +230,8 @@ export default function App() {
         </Routes>
       </Suspense>
       </div>
-      <SongModal />
-      <LoginModal />
+      <Dialogs />
       <CreatePersonalCategoryModal />
-      <OnboardingModal />
-      <FeedbackModal />
-      <MyPageModal />
       <HelpTour />
       {securityNoticeMode && <SecurityNotice showAll={securityNoticeMode === 'all'} onClose={() => setSecurityNoticeMode(null)} />}
     </>

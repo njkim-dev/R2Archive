@@ -12,6 +12,7 @@ from slowapi import _rate_limit_exceeded_handler
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from database import check_database, close_pool, init_pool
+from api_performance import ApiPerformance
 from rate_limit import limiter
 from security_middleware import BrowserCSRFMiddleware
 from routers import game_repair
@@ -81,6 +82,7 @@ app.add_middleware(
 )
 app.add_middleware(TrustedHostMiddleware, allowed_hosts=TRUSTED_HOSTS)
 app.add_middleware(BrowserCSRFMiddleware)
+app.add_middleware(ApiPerformance)
 
 app.include_router(songs.router)
 app.include_router(note_previews.router)

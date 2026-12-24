@@ -1,6 +1,8 @@
 import { create } from 'zustand'
 import { getRankings, searchRankingUsers, getUserRankingRecords, getMyRecords, saveManualRecords } from '../api/client'
 
+let pendingRanking = null
+
 const recordSpeed = (record) => record.speed || 'ultra'
 
 function bestRecordsBySong(records, speed = 'all', manualOnly = false) {
@@ -83,23 +85,36 @@ const useRankingsStore = create((set, get) => ({
     await get().fetchRankings()
   },
 
-  fetchRankings: async () => {
-    try {
-      const { activeGroupId, speedFilter } = get()
-      const data = await getRankings(activeGroupId, speedFilter)
+  fetchRankings: () => {
+    const { activeGroupId, speedFilter } = get()
+    const key = JSON.stringify([activeGroupId, speedFilter, get().viewerId])
+    if (pendingRanking?.key === key) return pendingRanking.promise
+    const promise = getRankings(activeGroupId, speedFilter).then(data => {
+      if (pendingRanking?.promise !== promise) return
       const map = new Map()
       const gMap = new Map()
       for (const r of data) {
         map.set(r.song_id, r)
         if (r.group_top) gMap.set(r.song_id, r.group_top)
       }
-      if (get().speedFilter === speedFilter) {
-        set({ rankings: data, rankingsBySong: map, groupTopBySong: gMap, loaded: true })
-      }
-    } catch (e) {
-      console.error('fetchRankings failed', e)
-      set({ loaded: true })
-    }
+      set({ rankings: data, rankingsBySong: map, groupTopBySong: gMap, loaded: true })
+    }).catch(error => {
+      if (pendingRanking?.promise !== promise) return
+      console.error('fetchRankings failed', error)
+      set({ loaded: true, rankings: [], rankingsBySong: new Map(), groupTopBySong: new Map() })
+    }).finally(() => {
+      if (pendingRanking?.promise === promise) pendingRanking = null
+    })
+    pendingRanking = { key, promise }
+    return promise
+  },
+
+  viewerId: null,
+  setViewer: viewerId => {
+    if (viewerId === get().viewerId) return
+    pendingRanking = null
+    set({ viewerId, loaded: false, rankings: [], rankingsBySong: new Map(), groupTopBySong: new Map(),
+      activeGroupId: null, myRecords: [], myRecordsBySong: new Map(), myManualBySong: new Map() })
   },
 
   setActiveGroup: async (gid) => {
