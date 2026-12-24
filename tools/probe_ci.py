@@ -50,3 +50,32 @@ req('feedback',2,dict(title='CANARY-invalid',type='bad',body='CANARY-body',tab='
 time.sleep(.5)
 assert not hits
 print('isolated: sessions, permissions, CSRF, guest catalogs, rankings, feedback OK. Webhooks=0')
+from urllib.parse import urlparse,parse_qs
+from http.cookies import SimpleCookie
+def oauth(path, cookies=''):
+    c=http.client.HTTPConnection('127.0.0.1',8000,timeout=16)
+    c.request('GET','/api/auth/'+path,headers={'Host':'music.r2archive.com','X-R2Archive-Test':'1','Cookie':cookies})
+    r=c.getresponse()
+    r.read()
+    return r
+for p,issuer in [('naver','nid.naver.com'),('google','accounts.google.com'),('kakao','kauth.kakao.com'),('discord','discord.com')]:
+    auth=oauth(p+'/login?return_origin=https%3A%2F%2Fr2archive.com%2Fmusic&remember=1')
+    assert auth.status==302
+    loc=urlparse(auth.headers['location'])
+    assert loc.scheme=='https' and loc.hostname==issuer
+    q=parse_qs(loc.query)
+    state=q['state'][0]
+    assert len(state)>=30 and q['redirect_uri']==['https://music.r2archive.com/api/auth/'+p+'/callback']
+    if p in ('google','discord'):assert q['nonce']==[state]
+    jar=SimpleCookie()
+    for s in auth.headers.get_all('set-cookie'):
+        assert 'HttpOnly' in s and 'Secure' in s and 'SameSite=lax' in s
+        jar.load(s)
+    assert jar['r2b_oauth_state'].value==state
+    cookies='; '.join(k+'='+v.value for k,v in jar.items())
+    assert oauth(p+'/callback?code=fixture&state=bad',cookies).status==400
+    refused=oauth(p+'/callback?code=fixture&state='+state,cookies)
+    assert refused.status==302 and refused.headers['location'].startswith('https://r2archive.com/music/?auth=fail')
+    assert not any(x.startswith('r2b_session=') for x in refused.headers.get_all('set-cookie'))
+    print('offline OAuth',p,'state, cookies, provider unavailable OK')
+assert req('health/ready')['status']=='ready'

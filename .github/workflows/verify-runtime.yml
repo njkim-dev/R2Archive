@@ -34,7 +34,7 @@ jobs:
       - name: Exercise non-root Rust image without external networking
         run: |
           export SESSION_SECRET=$(openssl rand -hex 48)
-          docker run -d --name api --network container:db --read-only --tmpfs /tmp --cap-drop ALL -e SESSION_SECRET -e DB_NAME=fixture -e DB_USER=postgres -e DB_PASSWORD=fixture -e DB_HOST=127.0.0.1 -e DB_SSLMODE=disable -e DISCORD_WEBHOOK_URL=http://127.0.0.1:8952 -e DISCORD_FEEDBACK_WEBHOOK_URL=http://127.0.0.1:8952 --entrypoint /opt/server "$IMAGE"
+          docker run -d --name api --network container:db --read-only --tmpfs /tmp --cap-drop ALL -e SESSION_SECRET -e OAUTH_NAVER_CLIENT_ID=fixture -e OAUTH_NAVER_CLIENT_SECRET=fixture -e OAUTH_GOOGLE_CLIENT_ID=fixture -e OAUTH_GOOGLE_CLIENT_SECRET=fixture -e OAUTH_KAKAO_CLIENT_ID=fixture -e OAUTH_KAKAO_CLIENT_SECRET=fixture -e OAUTH_DISCORD_CLIENT_ID=fixture -e OAUTH_DISCORD_CLIENT_SECRET=fixture -e DB_NAME=fixture -e DB_USER=postgres -e DB_PASSWORD=fixture -e DB_HOST=127.0.0.1 -e DB_SSLMODE=disable -e DISCORD_WEBHOOK_URL=http://127.0.0.1:8952 -e DISCORD_FEEDBACK_WEBHOOK_URL=http://127.0.0.1:8952 --entrypoint /opt/server "$IMAGE"
           sleep 2
           docker logs api
           docker exec -i api python -u - < tools/probe_ci.py
