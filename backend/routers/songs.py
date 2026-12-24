@@ -79,6 +79,7 @@ def _load_songs(cur, artists, timing, include_removed=False, *, removed=False):
     where = ("s.is_removed IS TRUE" if removed else
              "(s.is_removed IS NOT TRUE OR (%s AND s.game_release_date IS NOT NULL))")
     visible = "" if removed else "AND x.is_removed IS NOT TRUE "
+    scope = "AND song_id IN (SELECT id FROM songs WHERE is_removed IS TRUE) " if removed else ""
     cur.execute(
         "SELECT s.id, s.name, s.artist, s.level::float, s.bpm::float, s.real_bpm::float, "
         "COALESCE(s.real_combo, s.combo) AS combo, "
@@ -94,7 +95,7 @@ def _load_songs(cur, artists, timing, include_removed=False, *, removed=False):
         "FROM songs s "
         "LEFT JOIN ("
         "  SELECT song_id, array_agg(DISTINCT alias) AS aliases "
-        "  FROM song_aliases WHERE NULLIF(TRIM(alias), '') IS NOT NULL GROUP BY song_id"
+        f"  FROM song_aliases WHERE NULLIF(TRIM(alias), '') IS NOT NULL {scope}GROUP BY song_id"
         ") song_aliases ON song_aliases.song_id = s.id "
         "LEFT JOIN ("
         "  SELECT artist, array_agg(DISTINCT alias) AS aliases "
@@ -108,7 +109,7 @@ def _load_songs(cur, artists, timing, include_removed=False, *, removed=False):
         ") xyx_match ON xyx_match.kr_song_id = s.id "
         "LEFT JOIN same_music_group_members smgm "
         "  ON smgm.server = 'kr' AND smgm.song_id = s.id "
-        f"{rating_joins()}"
+        f"{rating_joins(removed=removed)}"
         f"WHERE {where} "
         "ORDER BY s.stat DESC NULLS LAST, s.file_order DESC NULLS LAST",
         None if removed else (include_removed,),

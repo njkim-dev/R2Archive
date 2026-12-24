@@ -39,16 +39,17 @@ def catalog_meta(cur, *, xyx=False):
     )
 
 
-def rating_joins(*, xyx=False):
+def rating_joins(*, xyx=False, removed=False):
     prefix = "xyx_" if xyx else ""
+    scope = f"WHERE song_id IN (SELECT id FROM {prefix}songs WHERE is_removed IS TRUE)" if removed else ""
     return f"""
         LEFT JOIN (
             SELECT song_id, AVG(level)::float AS average, COUNT(*) AS votes
-            FROM {prefix}perceived_difficulty GROUP BY song_id
+            FROM {prefix}perceived_difficulty {scope} GROUP BY song_id
         ) rating ON rating.song_id = s.id
         LEFT JOIN (
             SELECT song_id, COUNT(*) AS favorites
-            FROM {prefix}user_favorites GROUP BY song_id
+            FROM {prefix}user_favorites {scope} GROUP BY song_id
         ) fav ON fav.song_id = s.id
     """
 

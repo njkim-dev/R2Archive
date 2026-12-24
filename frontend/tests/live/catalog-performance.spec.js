@@ -14,6 +14,16 @@ test('health and public catalog response consistency', async ({ request }, info)
   }
   expect((await get('health/live')).status).toBe('ok')
   expect((await get('health/ready')).status).toBe('ready')
+  const pmang = await get('pmang-songs')
+  expect(pmang.length).toBeGreaterThan(0)
+  expect(pmang.every(s => Number.isInteger(s.id) && Array.isArray(s.aliases) &&
+    (s.matched_song_id === null || Number.isInteger(s.matched_song_id)))).toBe(true)
+  expect(pmang.some(s => s.matched_song_id !== null)).toBe(true)
+  console.log('Pmang rows', pmang.length, 'matched', pmang.filter(s => s.matched_song_id !== null).length)
+  const search = await get('shop/image-search/status')
+  expect(typeof search.available).toBe('boolean')
+  expect(Array.isArray(search.slots)).toBe(true)
+  console.log('Search availability', search.available, 'automatic', search.automatic)
   for (const prefix of ['', 'xyx/']) {
     const meta = await get(prefix + 'meta')
     const songs = await get(prefix + 'songs')

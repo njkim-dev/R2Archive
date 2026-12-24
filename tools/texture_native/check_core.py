@@ -189,4 +189,95 @@ for visibility in ['private', 'group']:
     except ValueError:
         continue
     raise AssertionError('nonpublic top accepted')
+
+def invalid(call):
+    try:
+        call()
+    except ValueError:
+        return
+    raise AssertionError('invalid input accepted')
+
+
+for precision in (np.float32, np.float64):
+    for count in (0, 1, 119, 120, 121, 8_000):
+        indices = rng.permutation(count).astype(np.int64)
+        sample_ids = indices[::4].tolist() * 2
+        similarity = rng.choice([-.5, .125, .25, .75], len(sample_ids)).astype(precision)
+        values = rng.choice([-.25, .125, .25, .5], len(indices)).astype(precision)
+
+        def rank(full=False):
+            learned = outfit._example_scores(sample_ids, similarity)
+            extra = outfit._augment(indices[:800], learned)
+            order, merged = outfit._rank_candidates(indices, values.copy(), learned, full)
+            return extra, order, merged
+
+        for full in (True, False):
+            expected, actual = compare(outfit, lambda: rank(full))
+            for a, b in zip(expected, actual, strict=True):
+                np.testing.assert_array_equal(a, b)
+        if count == 8_000 and precision == np.float32:
+            both('outfit-score-merge', outfit, rank)
+
+invalid(lambda: native.OutfitScores([1], []))
+invalid(lambda: native.OutfitScores([], []).rank(b'bad', b'', True, False))
+
+
+class Resolver:
+    def texture(self, path, name):
+        return name
+
+
+def md9_fixture(modern, count=80, vertices=240):
+    prefix = (b'\xff'*4 if modern else b'') + struct.pack('<I', 1)
+    material = bytearray(116 if modern else 100)
+    material[68:73] = b'x.bmp'
+    records = []
+    for i in range(count):
+        name = ('뼈대' + str(i)).encode('cp949')
+        transform = np.eye(4, dtype='<f4')
+        transform[3, :3] = rng.uniform(-.1, .1, 3)
+        records.append(struct.pack('<32s16f4i24x', name, *transform.ravel(), vertices, 2, 0, (i-1)//2))
+    positions = rng.uniform(-5, 5, (count*vertices, 8)).astype('<f4')
+    return (prefix + material + struct.pack('<I', count) + b''.join(records) + bytes(8)
+            + positions.tobytes() + struct.pack('<6H', 0, 1, 2, 1, 2, 3)*count)
+
+
+with TemporaryDirectory() as tmp:
+    model_path = Path(tmp) / 'fixture.md9'
+    engines = [dict(_read_md9=None, _worlds=None, _transform=None),
+               dict(_read_md9=native.read_md9, _worlds=native.world_matrices, _transform=native.transform)]
+    assert prepare_shop._read_md9 is native.read_md9
+
+    def process(enabled):
+        with patch.multiple(prepare_shop, **engines[enabled]):
+            result = prepare_shop.parse_md9(model_path, Resolver())
+            return prepare_shop.posed_meshes(result)
+
+    for modern in (False, True):
+        data = md9_fixture(modern)
+        model_path.write_bytes(data)
+        before, after = process(False), process(True)
+        for a, b in zip(before, after, strict=True):
+            assert a['name'] == b['name'] and a['texture_path'] == b['texture_path']
+            assert b['vertices'].flags.writeable
+            np.testing.assert_array_equal(a['indices'], b['indices'])
+            np.testing.assert_allclose(a['vertices'], b['vertices'], rtol=1e-13, atol=1e-13)
+        model = prepare_shop.parse_md9(model_path, Resolver())
+        sample = np.eye(4)
+        sample[0, 0] = -1.0
+        pose = {'locals': {'뼈대0': sample}, 'floor_offset': 2.0}
+        with patch.multiple(prepare_shop, **engines[0]):
+            reference = prepare_shop.posed_meshes(model, model, pose)
+        for a, b in zip(reference, prepare_shop.posed_meshes(model, model, pose), strict=True):
+            np.testing.assert_allclose(a['vertices'], b['vertices'], atol=1e-13, rtol=1e-13)
+    benchmark('md9-parse-world-mesh', lambda: process(False), lambda: process(True))
+    for bad in (data[:-1], data[:150], data[:-2]+b'\xff\xff'):
+        model_path.write_bytes(bad)
+        for enabled in (False, True):
+            invalid(lambda: process(enabled))
+    invalid(lambda: native.world_matrices([1, 0], bytes(256), 0.0))
+    invalid(lambda: native.world_matrices([4], bytes(128), 0.0))
+    invalid(lambda: native.transform(bytes(33), bytes(128)))
+    invalid(lambda: native.transform(bytes(32), struct.pack('<16d', *([float('nan')]*16))))
+
 print('Native parity OK')

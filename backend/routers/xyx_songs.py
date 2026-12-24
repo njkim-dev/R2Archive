@@ -142,7 +142,7 @@ def _fetch_song_items(cur, artists, timing, *, removed=False, admin=False):
         LEFT JOIN same_music_group_members smgm
           ON smgm.server = 'xyx' AND smgm.song_id = s.id
         """
-        f"{rating_joins(xyx=True)}"
+        f"{rating_joins(xyx=True, removed=removed)}"
         f"WHERE {where_sql} "
         "ORDER BY s.stat DESC NULLS LAST, s.file_order DESC NULLS LAST",
         (include_removed_korea_names,),

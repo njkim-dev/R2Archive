@@ -60,6 +60,12 @@ ENV R2_NATIVE=1
 RUN PYTHONPATH=/app/backend python -c "from native_core import core; assert core.bpm_events('60:120') == [(1.0, 120.0)]"
 
 COPY --from=frontend-builder /app/frontend/dist /srv
+ARG RELEASE_SHA=""
+RUN if [ -n "$RELEASE_SHA" ]; then \
+      echo "$RELEASE_SHA" | grep -Eq '^[a-f0-9]{40}$' && \
+      sed -i "s|</head>|<meta name=\"r2-release\" content=\"$RELEASE_SHA\"></head>|" /srv/index.html && \
+      grep -q "r2-release.*$RELEASE_SHA" /srv/index.html; \
+    fi
 
 COPY Caddyfile /etc/caddy/Caddyfile
 RUN chown root:caddy /etc/caddy/Caddyfile && chmod 0640 /etc/caddy/Caddyfile
