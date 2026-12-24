@@ -21,11 +21,24 @@ class Resolver:
 
 def mesh(label,width,y,h,rgb):
     mat=struct.pack('<4f100x',*rgb,1)
-    bone=struct.pack('<32s16f4i24x',label.encode(),*np.eye(4).ravel(),4,2,0,-1)
-    vertices=np.array([[x,z,0,0,0,1,u,v] for x,z,u,v in [
-        (-width,y,0,0),(width,y,1,0),(width,y+h,1,1),(-width,y+h,0,1)]],dtype='<f4')
+    boxes={
+        'Waist':[(0,238,0,77,75,62),(-18,54,0,23,108,36),(18,54,0,23,108,36),(-54,105,0,22,49,27),(54,105,0,22,49,27)],
+        'Head':[(0,272,0,92,32,80),(-37,244,0,16,48,77),(37,244,0,16,48,77),(0,225,-30,86,75,18),(-12,252,38,25,17,6),(13,256,38,23,14,6)],
+        'Spine':[(0,148,0,82,106,50),(-53,162,0,25,72,46),(53,162,0,25,72,46),(0,203,0,48,15,45)]
+    }[label]
+    verts=[];faces=[]
+    for cx,cy,cz,sx,sy,sz in boxes:
+        for axis in range(3):
+            for sign in (-1,1):
+                start=len(verts)
+                for x,y in [(0,0),(1,0),(1,1),(0,1)]:
+                    n=[0,0,0];n[axis]=sign
+                    d=[0,0,0];d[axis]=sign;d[(axis+1)%3]=(2*x-1)*sign;d[(axis+2)%3]=2*y-1
+                    verts.append([cx+d[0]*sx/2,cy+d[1]*sy/2,cz+d[2]*sz/2,*n,x,y])
+                faces.extend(start+i for i in [0,1,2,0,2,3])
+    bone=struct.pack('<32s16f4i24x',label.encode(),*np.eye(4).ravel(),len(verts),len(faces)//3,0,-1)
     path=Path('/tmp')/(label+'.md9')
-    path.write_bytes(b'\xff'*4+struct.pack('<I',1)+mat+struct.pack('<I',1)+bone+bytes(8)+vertices.tobytes()+struct.pack('<6H',0,1,2,0,2,3))
+    path.write_bytes(b'\xff'*4+struct.pack('<I',1)+mat+struct.pack('<I',1)+bone+bytes(8)+np.array(verts,dtype='<f4').tobytes()+np.array(faces,dtype='<u2').tobytes())
     def encode():
         model=shop.parse_md9(path,Resolver(),allow_solid_materials=True)
         return builder.encode_meshes(shop.posed_meshes(model))

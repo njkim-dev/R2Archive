@@ -162,6 +162,23 @@ for(const uid of [0,2,1])await step('browser private access '+uid,async()=>{
     }
     await page.context().close()
 })
+await step('Pmang favorite live count and restore',async()=>{
+    await member.goto(origin+paths.pm)
+    await row(member).waitFor()
+    await member.getByPlaceholder(/검색어 입력/).first().fill('한글')
+    const item=target(member)
+    const last=item.locator('.td.num').last()
+    assert.equal((await last.innerText()).trim(),'1')
+    for(const [method,action,expected] of [['POST','추가','2'],['DELETE','해제','1']]){
+       await item.hover()
+       const ack=member.waitForResponse(r=>r.url().endsWith('pmang-favorites/75')&&r.request().method()===method)
+       ack.catch(()=>{})
+       await item.getByRole('button',{name:'즐겨찾기 '+action}).click()
+       assert.ok((await ack).ok())
+       assert.equal((await last.innerText()).trim(),expected)
+       if(method==='POST')await shot(member,'pmang-favorite')
+    }
+})
 await step('shop image API malformed image, order, no matches and unavailable',async()=>{
     const pixels=await member.evaluate(()=>{
         const canvas=document.createElement('canvas');canvas.width=300;canvas.height=300
