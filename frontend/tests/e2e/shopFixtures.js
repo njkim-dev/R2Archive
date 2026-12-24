@@ -25,7 +25,16 @@ export async function setup(page,{admin=true,loggedIn=true,metaGate,listGate,ite
   requests.wardrobe=()=>characters[0]?state(characters[0]):{ids:[],mains:[]}
   requests.characters=()=>characters.map(state)
   function save(entry,id){const item=allItems().find(item=>item.id===id);if(!item)return;const occupied=allItems().some(other=>entry.ids.has(other.id)&&other.department==='wearable'&&other.slot===item.slot);entry.ids.add(id);if(item.department==='wearable'&&item.slot&&!occupied&&!entry.mains.has(item.slot))entry.mains.set(item.slot,{sex:entry.character.sex,slot:item.slot,item:{...item,version}})}
-  await page.addInitScript(()=>{window.__copiedShopUrl='';Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:async value=>{window.__copiedShopUrl=value}}})})
+  await page.addInitScript(() => {
+    window.__copiedShopUrl = ''
+    Object.defineProperty(navigator, 'clipboard', {
+      configurable: true,
+      value: { writeText: async value => {
+        window.__copiedShopUrl = value
+        window.__unreadShopUrl = value
+      } },
+    })
+  })
   await page.route('**/api/**',async route=>{
     const url=new URL(route.request().url()),path=url.pathname,method=route.request().method()
     if(!path.startsWith('/api/'))return route.continue()
@@ -34,7 +43,7 @@ export async function setup(page,{admin=true,loggedIn=true,metaGate,listGate,ite
     if(path==='/api/auth/admin-status')return route.fulfill({json:{is_admin:admin}})
     if(path==='/api/share/short'&&method==='POST'){
       const target=route.request().postDataJSON().target,existing=[...shortLinks].find(([,value])=>value===target),code=existing?.[0]||(shortLinks.size+1).toString(36).padStart(4,'0')
-      shortLinks.set(code,target);await page.evaluate(()=>{window.__copiedShopUrl=''});return route.fulfill({json:{url:'https://r2archive.com/short/'+code}})
+      shortLinks.set(code,target);return route.fulfill({json:{url:'https://r2archive.com/short/'+code}})
     }
     if(path.startsWith('/api/share/short/'))return route.fulfill({json:{target:shortLinks.get(path.split('/').at(-1))}})
     if(path==='/api/share/myhome/check'){
@@ -111,8 +120,13 @@ export async function setup(page,{admin=true,loggedIn=true,metaGate,listGate,ite
 }
 
 export async function copiedShopUrl(page) {
-  await page.waitForFunction(() => !!window.__copiedShopUrl)
-  const raw = new URL(await page.evaluate(() => window.__copiedShopUrl))
+  const copy = await page.waitForFunction(() => {
+    const value = window.__unreadShopUrl
+    window.__unreadShopUrl = null
+    return value
+  })
+  const raw = new URL(await copy.jsonValue())
+  await copy.dispose()
   if (!raw.pathname.startsWith('/short/')) return raw
   const data = await page.evaluate(code => fetch('/api/share/short/' + code).then(response => response.json()), raw.pathname.split('/').at(-1))
   return new URL(data.target, 'https://r2archive.com')
