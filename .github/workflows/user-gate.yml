@@ -38,9 +38,28 @@ jobs:
           bash qa/boot.sh 1
           docker exec -w /app/backend -e PYTHONPATH=/app/backend api python /qa/fixture.py
           docker exec -w /app/backend -e PYTHONPATH=/app/backend api python /qa/contracts.py | tee proof/native.txt
+      - name: Verify automatic fallback and restart
+        if: always()
+        run: |
+          docker restart api
+          curl --retry 5 --retry-all-errors -fsS -H 'X-R2Archive-Test: 1' http://127.0.0.1:3000/api/health/ready
+          docker exec -w /app/backend -e PYTHONPATH=/app/backend api python /qa/contracts.py | tee proof/restart.txt
+          docker stop api && docker rm api
+          bash qa/boot.sh 0
+          docker exec -w /app/backend -e PYTHONPATH=/app/backend api python /qa/contracts.py | tee proof/python.txt
+          diff <(grep ^CONTRACT proof/native.txt) <(grep ^CONTRACT proof/restart.txt)
+          diff <(grep ^CONTRACT proof/native.txt) <(grep ^CONTRACT proof/python.txt)
+          docker stop api && docker rm api
+          bash qa/boot.sh 1
+      - name: Synthetic ONNX index and 3D model generation
+        if: always()
+        run: |
+          python -m pip install --quiet onnx
+          python qa/encoder.py
+          docker exec -w /app/backend -e PYTHONPATH=/app/backend:/tools api python /qa/shop.py | tee proof/shop.txt
       - name: Install Chromium
         if: always()
-        run: cd frontend && npm ci && npx playwright install --with-deps chromium
+        run: cd frontend && npm ci && npx playwright install chromium
       - name: Scoped transport test with separate control and candidate
         if: always()
         run: bash qa/limits.sh

@@ -66,6 +66,7 @@ async function explore(page,tag,key,steps,dy,delay,opens){
     await page.locator('[data-song-id="'+id+'"]:visible').first().click()
     await panel(page).waitFor({timeout:1800})
     await page.waitForTimeout(300)
+    if(j===1){await page.getByText("댓글",{exact:true}).first().click();await page.getByText("개요",{exact:true}).first().click()}
     if(j===0)await shot(page,kind+'-'+tag)
     await page.locator(closeButton).first().click()
     await panel(page).waitFor({state:'hidden',timeout:1600})

@@ -99,6 +99,81 @@ await step('OCR invalid followed by valid image',async()=>{
       if(!valid)assert.ok(result.error)
    }
 })
+await step('group standings',async()=>{
+    const response=member.waitForResponse(r=>r.url().includes('rankings/songs')&&r.url().includes('group_id=7'))
+    response.catch(()=>{})
+    await member.getByText(/Fixture Seven 그룹 성과 목록/).first().click()
+    assert.ok((await (await response).json()).some(row=>row.group_top))
+    await member.locator('.tbl-row:visible').first().waitFor()
+    await shot(member,'group-seven')
+})
+await step('member favorite and vote',async()=>{
+    await member.goto(origin+'/music/')
+    await member.getByPlaceholder(/검색어 입력/).first().fill('한글')
+    const fav=target(member).getByRole('button',{name:'즐겨찾기 추가'})
+    await fav.click()
+    const remove=target(member).getByRole('button',{name:'즐겨찾기 해제'})
+    await remove.waitFor()
+    await member.reload()
+    await member.getByPlaceholder(/검색어 입력/).first().fill('한글')
+    await remove.click()
+    await fav.waitFor()
+    const ready=member.waitForResponse(r=>r.url().includes('/75/perceived/stats'))
+    ready.catch(()=>{})
+    await target(member).click()
+    assert.equal((await ready).status(),200)
+    await member.locator('.perceived-step').getByText('8.5',{exact:true}).or(member.locator('.perceived-step').filter({hasText:/^8\.5$/})).first().click()
+    await member.locator('.perceived-form-block').getByText('등록',{exact:true}).click()
+    await member.locator('.perceived-avg .big').filter({hasText:'8.5'}).first().waitFor()
+    await shot(member,'voted')
+    await member.goto(origin+'/xyx/#song=75')
+    await member.locator('.perceived-avg .big').filter({hasText:'8.5'}).first().waitFor()
+    assert.equal((await member.request.delete(origin+'/api/xyx/songs/75/perceived',{headers:{Origin:origin},data:{}})).status(),200)
+})
+for(const uid of [0,2,1])await step('browser private access '+uid,async()=>{
+    const page=await session(1440,uid)
+    for(const key of ['kr','cn']){
+        await page.goto(origin+paths[key]+'removed-songs')
+        if(uid===1)await row(page).waitFor()
+        else{
+          await page.getByText(uid===2?/관리자 권한이 필요/:/로그인이 필요/).first().waitFor()
+          assert.equal(await row(page).count(),0)
+        }
+        await shot(page,'private-'+key+uid)
+    }
+    await page.context().close()
+})
+await step('shop image API malformed image, order, no matches and unavailable',async()=>{
+    const pixels=await member.evaluate(()=>{
+        const canvas=document.createElement('canvas');canvas.width=300;canvas.height=300
+        const ctx=canvas.getContext('2d');ctx.fillStyle='#476fa4';ctx.fillRect(0,0,300,300)
+        return canvas.toDataURL().split(',')[1]
+    })
+    for(const [sex,slot,mode,status] of [['male','bad','cpu',422],['female','top','cpu',200],['male','top','cpu',200],['male','hair','cpu',200],['male','all','terra',503],['male','top','cpu',200]]){
+      const r=await member.request.post(origin+'/api/shop/image-search',{headers:{Origin:origin},multipart:{sex,slot:slot==='bad'?'top':slot,mode,image:{name:'outfit.png',mimeType:'image/png',buffer:slot==='bad'?Buffer.from('broken'):Buffer.from(pixels,'base64')}}})
+      console.log('SHOP',sex,slot,mode,r.status())
+      assert.equal(r.status(),status)
+      if(status===200)assert.deepEqual((await r.json()).items.map(i=>i.id),sex==='female'?[]:slot==='hair'?['41000']:Array.from({length:12},(_,i)=>String(41001+i)))
+    }
+})
+for(const width of [1440,390])await step('render outfit '+width,async()=>{
+    const page=await session(width)
+    let models=0,textures=0
+    page.on('response',r=>{if(r.ok()){if(r.url().includes('/models/'))models++;if(r.url().includes('/textures/'))textures++}})
+    await page.goto(origin+'/shop?sex=male')
+    await page.locator('[data-item-id="41000"] .shop-card-select').click()
+    await page.locator('[data-item-id="41001"] .shop-card-select').click()
+    if(width===390)await page.getByRole('button',{name:'아이템 현황',exact:true}).click()
+    await page.locator('.shop-panel').getByRole('button',{name:'선택한 아이템 미리보기',exact:true}).click()
+    const preview=page.locator('.shop-outfit-dialog')
+    await preview.locator('canvas').first().waitFor({timeout:9000})
+    await page.waitForTimeout(1100)
+    await shot(page,'outfit-'+width)
+    console.log('RENDER',width,models,textures,await preview.locator('.shop-stage-status').allTextContents())
+    assert.ok(models>=3&&textures>=3)
+    assert.ok(!(await preview.locator('.shop-stage-status').allTextContents()).join('').trim())
+    await page.context().close()
+})
 console.log('ERRORS',[...errors])
 console.log('FAILED',failures)
 await browser.close()

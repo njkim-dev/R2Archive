@@ -59,10 +59,3 @@ with psycopg2.connect(**DB_CONFIG) as conn, conn.cursor() as cur:
       CREATE TABLE pmang_records AS SELECT * FROM records WHERE false;
     """)
     print("synthetic data ready")
-
-from PIL import Image
-for sub in ('rnr_image','xyx/rnr_image','pmang_image'):
-    folder=Path('/app')/sub/'album'
-    folder.mkdir(parents=True,exist_ok=True)
-    for i in range(801):
-        Image.new('RGB',(96,96),(i*29%255,132,180)).save(folder/(str(i)+'.jpg'))
