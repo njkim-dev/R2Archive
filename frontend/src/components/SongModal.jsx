@@ -389,9 +389,10 @@ export default function SongModal() {
   const moreMenuRef = useRef(null)
   const panelRef = useRef(null)
   const previousFocusRef = useRef(null)
+  const requestedSong = useRef(null)
   const [show, setShow] = useState(false)
   const currentSong = useMemo(() => {
-    if (!detail) return modalSong
+    if (!detail || detail.id !== modalSong?.id) return modalSong
     return {
       ...modalSong,
       ...detail,
@@ -412,12 +413,15 @@ export default function SongModal() {
   const practiceSectionCount = usePracticeSectionCount(currentSong?.id, modalOpen && !xyxMode)
 
   useEffect(() => {
-    if (!modalOpen || !modalSong) { setDetail(null); setTab('overview'); return }
-    getSong(modalSong.id).then(setDetail)
-  }, [modalOpen, modalSong?.id])
-
-  useEffect(() => {
-    if (!modalOpen || !modalSong?.id) return
+    if (!modalOpen || !modalSong?.id || requestedSong.current?.id === modalSong.id) return
+    const request = { id: modalSong.id }
+    requestedSong.current = request
+    setDetail(null)
+    getSong(request.id).then(data => {
+      if (requestedSong.current === request) setDetail(data)
+    }).catch(() => {
+      if (requestedSong.current === request) setDetail(null)
+    })
     trackSongCatalogView({
       server: xyxMode ? 'xyx' : 'kr',
       song_id: modalSong.id,
@@ -470,7 +474,7 @@ export default function SongModal() {
   useEffect(() => {
     if (!isMobile) return
     if (modalOpen) {
-      history.pushState({ mobileDetail: true }, '')
+      if (!history.state?.mobileDetail) history.pushState({ mobileDetail: true }, '')
       setShow(true)
       const onPop = () => closeModal()
       window.addEventListener('popstate', onPop, { once: true })

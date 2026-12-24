@@ -13,7 +13,7 @@ function gate() {
   return { promise, release }
 }
 
-async function intercept(page, catalog, ranking) {
+async function intercept(page, catalog, ranking, detail) {
   const counts = new Map()
   await page.route('**/api/**', async route => {
     const url = new URL(route.request().url())
@@ -27,6 +27,11 @@ async function intercept(page, catalog, ranking) {
       json = [song]
     }
     if (path === 'meta') json = meta
+    if (path === 'songs/1') {
+      await detail.promise
+      json = { ...song, bpm_timeline: [], play_count_week: 1, game_release_date: '2026-01-01' }
+    }
+    if (path.endsWith('/perceived/stats')) json = { total: 0, avg: null, distribution: [], mine: null }
     if (path === 'rankings/songs') {
       const speed = url.searchParams.get('speed') || 'all'
       if (speed === 'normal') await ranking.promise
@@ -46,7 +51,8 @@ for (const width of [1440, 390]) {
     await page.setViewportSize({ width, height: 900 })
     const catalog = gate()
     const ranking = gate()
-    const counts = await intercept(page, catalog, ranking)
+    const detail = gate()
+    const counts = await intercept(page, catalog, ranking, detail)
     const scripts = []
     page.on('request', request => {
       if (request.resourceType() === 'script') scripts.push(request.url())
@@ -63,6 +69,18 @@ for (const width of [1440, 390]) {
       expect(counts.get(key), key).toBe(1)
     }
     expect(scripts.some(url => /\/(SongModal|MyPageModal|FeedbackModal)[.-]/.test(url))).toBeFalsy()
+    await page.locator('[data-song-id="1"]').click()
+    await expect.poll(() => counts.get('songs/1')).toBe(1)
+    await expect(page.locator(width === 390 ? '.mob-detail.open' : '.m-close')).toBeVisible()
+    const dialog = await watchLayout(page, width === 390
+      ? ['.mob-top', '.mob-list-wrap']
+      : ['.topbar', '.tbl-header', '[data-song-id="1"]'])
+    await dialog.expectStable()
+    detail.release()
+    await expect(page.getByText('2026-01-01 벨로프 출시', { exact: false }).first()).toBeVisible()
+    await dialog.expectStable()
+    await dialog.stop()
+    expect(counts.get('songs/1')).toBe(1)
 
     await page.goto('/rankings')
     const judge = page.locator('.judge:visible').first()

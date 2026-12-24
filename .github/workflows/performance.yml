@@ -103,7 +103,7 @@ jobs:
           npm test
           npx playwright install --with-deps chromium
           node scripts/benchmark-catalog.mjs ../baseline/frontend/dist dist
-          npm run test:e2e -- --project=chromium-1920 --project=chromium-768 --reporter=line ranking-speeds.spec.js song-rows.spec.js performance.spec.js
+          npm run test:e2e -- --project=chromium-1920 --project=chromium-768 --reporter=line ranking-speeds.spec.js song-rows.spec.js performance.spec.js domain-analytics.spec.js
       - name: Check dependency audit
         if: always()
         working-directory: frontend
