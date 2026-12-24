@@ -169,7 +169,7 @@ export default function App() {
   }, [songs])
 
   useEffect(() => {
-    if (portalHost || standaloneNavigation || appLocation.pathname.startsWith('/short/') || appLocation.pathname === '/updates') return
+    if (portalHost || standaloneNavigation || appLocation.pathname.startsWith('/short/') || appLocation.pathname === '/updates' || /^\/pmang-songs\/?$/.test(appLocation.pathname)) return
     let cancelled = false
     loadCatalog().then(success => {
       if (!success || cancelled) return

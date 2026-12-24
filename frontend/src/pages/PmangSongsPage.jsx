@@ -274,7 +274,8 @@ export default function PmangSongsPage() {
 
   useEffect(() => {
     let active = true
-    getPmangSongs()
+    Promise.resolve()
+      .then(() => active ? getPmangSongs() : null)
       .then(data => {
         if (!active) return
         setSongs(data)

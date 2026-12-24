@@ -41,6 +41,12 @@ export default function MyPageModal() {
   })
 
   const handleSongClick = (songId) => {
+    if (/\/pmang-songs\/?$/.test(window.location.pathname)) {
+      closeMyPage()
+      const root = window.location.pathname.startsWith('/music/') ? '/music/' : '/'
+      window.location.assign(`${root}#song=${encodeURIComponent(songId)}`)
+      return
+    }
     const song = songs.find(s => s.id === songId)
     if (song) {
       closeMyPage()

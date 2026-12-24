@@ -8,7 +8,32 @@ pub struct File {
     pub bytes: Bytes,
     pub fields: Map,
 }
+fn required_search_parts(has_image: bool, fields: &Map) -> Result<()> {
+    let missing: Vec<_> = ["image", "sex", "slot"]
+        .into_iter()
+        .filter(|&key| match key {
+            "image" => !has_image,
+            _ => fields.get(key).is_none_or(String::is_empty),
+        })
+        .map(|key| {
+            json!({
+                "type": "missing", "loc": ["body", key],
+                "msg": "Field required", "input": null
+            })
+        })
+        .collect();
+    if missing.is_empty() {
+        Ok(())
+    } else {
+        Err(Fault(422, json!({"detail": missing})))
+    }
+}
+
 pub async fn form(c: &Ctx, body: &Bytes) -> Result<File> {
+    let search = c.route == "/api/shop/image-search";
+    if search && body.is_empty() {
+        required_search_parts(false, &Map::new())?;
+    }
     let err = || fail(422, "Invalid image");
     let boundary = multer::parse_boundary(header(&c.h, "content-type")).map_err(|_| err())?;
     let data = body.clone();
@@ -36,6 +61,9 @@ pub async fn form(c: &Ctx, body: &Bytes) -> Result<File> {
             }
             fields.insert(k, val);
         }
+    }
+    if search {
+        required_search_parts(image.is_some(), &fields)?;
     }
     let (name, bytes) = image.ok_or_else(err)?;
     Ok(File {
@@ -529,6 +557,24 @@ pub async fn run(c: &mut Ctx, body: &Bytes) -> Result<Response> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn missing_search_parts_follow_form_order() {
+        let mut fields = Map::new();
+        let Fault(code, value) = required_search_parts(true, &fields).unwrap_err();
+        assert_eq!(code, 422);
+        assert_eq!(value["detail"], json!([
+            {"type":"missing","loc":["body","sex"],"msg":"Field required","input":null},
+            {"type":"missing","loc":["body","slot"],"msg":"Field required","input":null}
+        ]));
+        fields.insert("sex".into(), "female".into());
+        fields.insert("slot".into(), String::new());
+        let Fault(_, value) = required_search_parts(false, &fields).unwrap_err();
+        assert_eq!(value["detail"][0]["loc"][1], "image");
+        assert_eq!(value["detail"][1]["loc"][1], "slot");
+        fields.insert("slot".into(), "top".into());
+        assert!(required_search_parts(true, &fields).is_ok());
+    }
+
     #[test]
     fn confined() {
         for v in ["../x.png", "C:/x.png", "abc.jpg", "/tmp/foo.exe"] {
