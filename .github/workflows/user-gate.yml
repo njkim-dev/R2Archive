@@ -1,0 +1,53 @@
+name: Isolated catalog release gate
+on:
+  push:
+    branches: ['validation/rust-03-browser-20261224']
+permissions:
+  contents: read
+  packages: read
+jobs:
+  exercise:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: perf
+          POSTGRES_PASSWORD: ci-only
+        ports: ['5432:5432']
+    env:
+      IMAGE: ghcr.io/njkim-dev/r2archive:005eec1d607db5e52f451ebec6c0ae30bec4d209
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22'
+      - name: Run release container with disposable data
+        run: |
+          mkdir proof
+          echo "${{ github.token }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+          docker pull "$IMAGE"
+          docker logout ghcr.io
+          echo "SESSION_SECRET=$(openssl rand -hex 32)" >> "$GITHUB_ENV"
+      - name: Exercise cold, warm, isolated users and mutations
+        run: |
+          bash qa/boot.sh 1
+          docker exec -w /app/backend -e PYTHONPATH=/app/backend api python /qa/fixture.py
+          docker exec -w /app/backend -e PYTHONPATH=/app/backend api python /qa/contracts.py | tee proof/native.txt
+      - name: Install Chromium
+        if: always()
+        run: cd frontend && npm ci && npx playwright install --with-deps chromium
+      - name: Chromium on released UI and API
+        if: always()
+        run: node qa/browser.mjs | tee proof/browser.txt
+      - name: Database and application diagnostics
+        if: always()
+        run: |
+          docker logs api 2>&1 | grep -E 'Error:|Error\.|psycopg2\.|does not exist|DETAIL:|Undefined|^LINE |ValidationError|ValueError|violation' | sort -u | head -70 || true
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: browser-evidence
+          path: proof/
+          retention-days: 14
