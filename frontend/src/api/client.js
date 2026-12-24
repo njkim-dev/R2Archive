@@ -1,33 +1,12 @@
-import axios from 'axios'
-import { catalogAccept, decodeCatalog } from './catalog'
+import { api } from './catalogEntry'
+export { getSongs, getMeta, getPersonalCategoryFilters } from './catalogEntry'
 import { getSessionId } from '../utils/helpers'
 import { apiPath, isXyxMode,ARCHIVE_BASE } from '../utils/serverMode'
 import { isAutomatedBrowser } from '../utils/analyticsTracking'
 
-const api = axios.create({ baseURL: '/api', withCredentials: true })
 export const setRepairAvailability = (enabled) => api.put('/game-repair/admin/status', { enabled }).then(r => r.data)
 
-let _rateLimitAlertCooldown = 0
-api.interceptors.response.use(
-  r => r,
-  err => {
-    if (err.response?.status === 429 && !err.config?.skipRateLimitAlert) {
-      const now = Date.now()
-      if (now - _rateLimitAlertCooldown > 3000) {
-        _rateLimitAlertCooldown = now
-        alert('요청이 너무 잦아요. 잠시 후 다시 시도해주세요.')
-      }
-    }
-    return Promise.reject(err)
-  }
-)
-
-export const getSongs = (includeRemoved = false) => api.get(apiPath('/songs', '/xyx/songs'), {
-  headers: { Accept: catalogAccept },
-  params: includeRemoved && !isXyxMode() ? { include_removed: true } : {},
-}).then(r => decodeCatalog(r.data))
 export const getRemovedSongs = () => api.get(apiPath('/songs/removed', '/xyx/songs/removed')).then(r => r.data)
-export const getMeta = () => api.get(apiPath('/meta', '/xyx/meta')).then(r => r.data)
 export const getPmangSongs = () => api.get('/pmang-songs').then(r => r.data)
 export const getPmangComments = (id) => api.get(`/pmang-songs/${id}/comments`).then(r => r.data)
 export const addPmangComment = (id, body) => api.post(`/pmang-songs/${id}/comments`, body).then(r => r.data)
@@ -209,7 +188,6 @@ export const getMyPersonalCategories = () => api.get(apiPath('/me/personal-categ
 export const getEditablePersonalCategories = () => api.get(apiPath('/me/personal-categories/editable', '/me/xyx-categories/editable')).then(r => r.data)
 export const getPublicPersonalCategories = () => api.get(apiPath('/personal-categories/public', '/xyx-categories/public')).then(r => r.data)
 export const getMySubscribedPersonalCategories = () => api.get(apiPath('/me/personal-category-subscriptions', '/me/xyx-category-subscriptions')).then(r => r.data)
-export const getPersonalCategoryFilters = () => api.get(apiPath('/personal-categories/filters', '/xyx-categories/filters')).then(r => r.data)
 export const getSongPersonalCategories = (songId) =>
   api.get(apiPath(`/songs/${songId}/personal-categories`, `/xyx/songs/${songId}/categories`)).then(r => r.data)
 export const getRecommendedPracticeSections = (songId) =>

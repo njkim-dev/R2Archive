@@ -72,3 +72,6 @@ jobs:
           node --test tests/catalog.test.js
           npx playwright install --with-deps chromium
           npm run test:e2e -- archive-backdrop.spec.js performance.spec.js --project=chromium-1920 --project=chromium-768 --reporter=line
+          npm run build
+          npx vite preview --host 127.0.0.1 --port 5191 --strictPort &
+          BUILT_CATALOG=1 E2E_BASE_URL=http://127.0.0.1:5191 npm run test:e2e -- archive-backdrop.spec.js --project=chromium-1920 --project=chromium-768 --reporter=line

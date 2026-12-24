@@ -50,6 +50,15 @@ test('music pages render rows and load detail on demand', async ({ page }) => {
     const row = page.locator('[data-song-id]:visible').first()
     await expect(row).toBeVisible({ timeout: 20000 })
     console.log('Visible catalog row', path, Math.round(performance.now() - start), 'ms')
+    const timing = await page.evaluate(() => {
+      const resources = performance.getEntriesByType('resource')
+      const requests = resources.filter(r => /\/api\/(xyx\/)?songs$/.test(new URL(r.name).pathname))
+      const main = resources.find(r => /\/assets\/index-[\w-]+\.js$/.test(new URL(r.name).pathname))
+      return { count: requests.length, start: Math.round(requests[0]?.startTime),
+        end: Math.round(requests[0]?.responseEnd), mainEnd: Math.round(main?.responseEnd) }
+    })
+    expect(timing.count).toBe(1)
+    console.log('Catalog waterfall', path, timing)
     expect(await page.evaluate(() => performance.getEntriesByType('resource').some(e =>
       e.name.includes('/assets/SongModal-')))).toBe(false)
     const id = await row.getAttribute('data-song-id')

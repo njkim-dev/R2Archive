@@ -56,7 +56,7 @@ class CacheTests(unittest.TestCase):
 
         def make_rows(name):
             item = SongListItem(id=1, name=name, artist="A", level=5, bpm=140.5, combo=20, time="2:00",
-                                youtube_url="", is_new=False, file_order=3, play_count=7)
+                                youtube_url="", is_new=False, file_order=3, play_count=7, is_change=False)
             return [CatalogRow(**item.model_dump())]
 
         build = Mock(side_effect=lambda *_: make_rows("public"))

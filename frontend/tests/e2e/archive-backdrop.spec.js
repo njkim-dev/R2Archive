@@ -14,14 +14,19 @@ for (const archive of ['music','xyx']) {
     await page.setViewportSize({ width, height: 900 })
     const mobile = width < (archive==='xyx' ? 1100 : 768)
     let releaseImage, releaseCatalog, catalogAccept
+    let catalogCalls = 0
+    let releaseApp
+    const appGate = new Promise(resolve => { releaseApp = resolve })
     const imageGate = new Promise(resolve => { releaseImage = resolve })
     const catalogGate = new Promise(resolve => { releaseCatalog = resolve })
     await page.route(`http://${host}/**`, async route => {
       const url = new URL(route.request().url())
       const pathname = url.pathname.replace('/api/xyx/', '/api/')
+      if (process.env.BUILT_CATALOG && /^\/assets\/index-[\w-]+\.js$/.test(pathname)) await appGate
       if (pathname.startsWith('/api/')) {
         let json = []
         if (pathname === '/api/songs') {
+          catalogCalls++
           catalogAccept = route.request().headers().accept
           await catalogGate
           json = { columns: Object.fromEntries(Object.entries(song).map(([key, value]) => [key, [value]])) }
@@ -36,7 +41,12 @@ for (const archive of ['music','xyx']) {
       const response = await route.fetch({ url: `${baseURL}${url.pathname}${url.search}` })
       await route.fulfill({ response })
     })
-    await page.goto(`http://${host}/${archive}/`, { waitUntil: 'domcontentloaded' })
+    const navigation = page.goto(`http://${host}/${archive}/`, { waitUntil: 'domcontentloaded' })
+    if (process.env.BUILT_CATALOG) {
+      await expect.poll(() => catalogCalls, { timeout: 10000 }).toBe(1)
+      releaseApp()
+    }
+    await navigation
     const layer = page.locator('.archive-backdrop')
     await expect(layer).toHaveCount(1)
     await expect(layer).toHaveAttribute('aria-hidden', 'true')
@@ -62,6 +72,7 @@ for (const archive of ['music','xyx']) {
     await expect(page.locator(mobile ? '.mob-card' : '.tbl-row')).toHaveCount(1)
     await watcher.expectStable()
     await watcher.stop()
+    expect(catalogCalls).toBe(1)
     await expect(page.getByText(song.name, { exact: true })).toBeVisible()
     await page.goto(`http://${host}/personal-categories`)
     await expect(layer).toHaveCount(1)
