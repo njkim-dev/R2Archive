@@ -1,3 +1,7 @@
+mod catalog;
+mod images;
+mod scoring;
+
 use pyo3::exceptions::PyValueError;
 use pyo3::prelude::*;
 use pyo3::types::PyBytes;
@@ -56,5 +60,14 @@ fn clear_magenta<'py>(
 
 #[pymodule]
 fn r2_texture_native(module: &Bound<'_, PyModule>) -> PyResult<()> {
-    module.add_function(wrap_pyfunction!(clear_magenta, module)?)
+    module.add_function(wrap_pyfunction!(clear_magenta, module)?)?;
+    module.add_function(wrap_pyfunction!(catalog::catalog_columns, module)?)?;
+    module.add_function(wrap_pyfunction!(images::palette, module)?)?;
+    module.add_function(wrap_pyfunction!(images::threshold, module)?)?;
+    module.add_function(wrap_pyfunction!(images::indexed_tga, module)?)?;
+    module.add_function(wrap_pyfunction!(scoring::rankings, module)?)?;
+    module.add_function(wrap_pyfunction!(scoring::bpm_events, module)?)?;
+    module.add_function(wrap_pyfunction!(scoring::hair_order, module)?)?;
+    module.add_function(wrap_pyfunction!(scoring::outfit_indices, module)?)?;
+    module.add_class::<scoring::CandidateIndex>()
 }
