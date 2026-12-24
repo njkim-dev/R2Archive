@@ -16,4 +16,4 @@ jobs:
       - name: Capture existing assets
         run: node frontend/scripts/check-shop-rollout.mjs capture "$RUNNER_TEMP/assets.json"
       - name: Verify existing and next URLs
-        run: node frontend/scripts/check-shop-rollout.mjs watch "$RUNNER_TEMP/assets.json" "58add3b656f80702b1d22c751826b010436c2d19"
+        run: node frontend/scripts/check-shop-rollout.mjs watch "$RUNNER_TEMP/assets.json" "c18666da45c2813039bcd8bcbc1d65c3482f10df"
