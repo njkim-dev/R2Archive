@@ -11,7 +11,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 35
     env:
-      IMAGE: ghcr.io/njkim-dev/r2archive:58add3b656f80702b1d22c751826b010436c2d19
+      IMAGE: ghcr.io/njkim-dev/r2archive:c18666da45c2813039bcd8bcbc1d65c3482f10df
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
