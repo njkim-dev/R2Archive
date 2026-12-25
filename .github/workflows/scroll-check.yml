@@ -13,7 +13,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        width: [1440]
+        width: [390, 960, 1440, 1920]
 
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
@@ -68,7 +68,7 @@ jobs:
             const seen=[],mutations=[],warnings=[],errors=[]
             let saved=null,reject=false
             const trace=[]
-            const list=Array.from({length:160},(_,idx)=>({id:idx+1,game_index:idx+3,file_order:idx+500,name:'Demo '+Math.floor(idx/3),artist:'Example',level:idx%3+6,aliases:[],bpm:88+idx,combo:280+idx,time:'1:23',image:'test/'+idx+'.svg',game_release_date:'2020-01-01',favorite_count:2,user_level_votes:0,korea_name:name==='cn'?'Example':null}))
+            const list=Array.from({length:160},(_,idx)=>({id:idx+1,game_index:idx+3,file_order:idx+500,name:'Demo '+Math.floor(idx/3),artist:'Example',level:(name==='pm'?2:1)*(7+idx%3),aliases:[],bpm:88+idx,combo:280+idx,time:'1:23',image:'test/'+idx+'.svg',game_release_date:'2020-01-01',favorite_count:2,user_level_votes:0,korea_name:name==='cn'?'Example':null}))
             const site=http.createServer((req,res)=>{
               const u=new URL(req.url,'http://localhost')
               const p=u.pathname
@@ -160,7 +160,9 @@ jobs:
                 await page.waitForTimeout(310)
                 return page.locator('[data-song-id]').evaluateAll(rs=>rs.find(el=>el.getBoundingClientRect().top>383&&el.getBoundingClientRect().bottom<700).dataset.songId)
               }
+              await page.mouse.move(width*.63,450)
               await page.mouse.wheel(0,-3000)
+              await page.waitForFunction(()=>document.querySelector('[data-song-id]').parentElement.parentElement.scrollTop===0)
               const target=await head()
               trace.push(['focus',target])
               const r=page.locator('[data-song-id="'+target+'"]').first()
@@ -171,7 +173,8 @@ jobs:
                 const n=mutations.length
                 await star.click()
                 await page.reload({waitUntil:'domcontentloaded'})
-                await head()
+                const focus=await head()
+                assert.equal(focus,target)
                 trace.push(['after',await star.count(),await star.first().evaluateAll(es=>es.map(e=>e.className)),await rows.count(),await rows.first().getAttribute('data-song-id')])
                 assert.equal(mutations.length,n+1)
                 assert.deepEqual(mutations.at(-1),['/api/users/me/'+key+'/'+target,method,false])
