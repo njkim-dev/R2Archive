@@ -52,7 +52,12 @@ fn hist(im: &RgbaImage, body: bool) -> R<(Vec<f32>, f32)> {
         .chunks_exact(4)
         .map(|x| u32::from_le_bytes(x.try_into().unwrap()) as f32)
         .collect();
-    let norm = bins.iter().map(|x| x * x).sum::<f32>().sqrt().max(1e-9);
+    let norm = bins
+        .iter()
+        .map(|x| (*x as f64).powi(2))
+        .sum::<f64>()
+        .sqrt()
+        .max(1e-9) as f32;
     Ok((bins.iter().map(|x| x / norm).collect(), ratio as f32))
 }
 pub fn embed(args: &serde_json::Value) -> R<Vec<u8>> {
@@ -69,10 +74,12 @@ pub fn embed(args: &serde_json::Value) -> R<Vec<u8>> {
         .with_inter_threads(1)?
         .commit_from_file(args["model"].as_str().ok_or("model")?)?;
     let mut output = vec![];
-    for asset in args["paths"]
+    for (index, asset) in args["paths"]
         .as_array()
         .filter(|a| a.len() <= 1024)
         .ok_or("paths")?
+        .iter()
+        .enumerate()
     {
         let p = Path::new(asset.as_str().ok_or("path")?);
         if !p.symlink_metadata()?.is_file() || p.metadata()?.len() > 64 << 20 {
@@ -83,47 +90,122 @@ pub fn embed(args: &serde_json::Value) -> R<Vec<u8>> {
         if w.max(h) > 2048 {
             return Err("thumbnail".into());
         }
-        let rgb = RgbImage::from_fn(w, h, |x, y| {
-            let p = rgba.get_pixel(x, y);
-            let a = p[3] as u32;
-            Rgb(std::array::from_fn(|i| {
-                ((p[i] as u32 * a + BG[i] as u32 * (255 - a) + 127) / 255) as u8
-            }))
-        });
-        let input = Tensor::from_array(([1usize, 3, 224, 224], pixels(&rgb)))?;
-        let result = model.run(ort::inputs! {"pixels"=>input})?;
-        let (shape, data) = result[0].try_extract_tensor::<f32>()?;
-        if **shape != [1, 384] || data.iter().any(|v| !v.is_finite()) {
-            return Err("embedding".into());
+        let mut vector = vec![0f32; 384];
+        if args["skip"][index].as_bool() != Some(true) {
+            let raw = args["raw"][index].as_bool() == Some(true);
+            let rgb = RgbImage::from_fn(w, h, |x, y| {
+                let p = rgba.get_pixel(x, y);
+                let a = if raw { 255 } else { p[3] as u32 };
+                Rgb(std::array::from_fn(|i| {
+                    ((p[i] as u32 * a + BG[i] as u32 * (255 - a) + 127) / 255) as u8
+                }))
+            });
+            let input = Tensor::from_array(([1usize, 3, 224, 224], pixels(&rgb)))?;
+            let result = model.run(ort::inputs! {"pixels"=>input})?;
+            let (shape, data) = result[0].try_extract_tensor::<f32>()?;
+            if **shape != [1, 384] || data.iter().any(|v| !v.is_finite()) {
+                return Err("embedding".into());
+            }
+            vector.copy_from_slice(data);
         }
         let (color, aspect) = hist(&rgba, true)?;
-        let (hair, _) = hist(
-            &imageops::resize(&rgba, 128, 128, imageops::FilterType::Triangle),
-            false,
-        )?;
-        for v in data.iter().chain(&color).chain([&aspect]).chain(&hair) {
+        let (hair, _) = hist(&box_palette(&rgba), false)?;
+        for v in vector.iter().chain(&color).chain([&aspect]).chain(&hair) {
             output.extend_from_slice(&v.to_le_bytes())
         }
     }
     Ok(output)
 }
+fn weights(src: u32, dst: u32, len: u32, cubic: bool) -> Vec<Vec<(u32, i64)>> {
+    let scale = src as f64 / dst as f64;
+    let step = scale.max(1.);
+    let support = step * if cubic { 2. } else { 0.5 };
+    let first = (dst - len) / 2;
+    (first..first + len)
+        .map(|n| {
+            let mid = (n as f64 + 0.5) * scale;
+            let a = (mid - support + 0.5) as u32;
+            let b = ((mid + support + 0.5) as u32).min(src);
+            let mut entries = vec![];
+            for i in a..b {
+                let d = (i as f64 + 0.5 - mid) / step;
+                let x = d.abs();
+                let v = if !cubic {
+                    if d > -0.5 && d <= 0.5 { 1. } else { 0. }
+                } else if x <= 1. {
+                    (1.5 * x - 2.5) * x * x + 1.
+                } else if x < 2. {
+                    ((-0.5 * x + 2.5) * x - 4.) * x + 2.
+                } else {
+                    0.
+                };
+                if v != 0. {
+                    entries.push((i, v))
+                }
+            }
+            let total: f64 = entries.iter().map(|(_, v)| v).sum();
+            entries
+                .into_iter()
+                .map(|(i, v)| (i, (v / total * 4194304.).round() as i64))
+                .collect()
+        })
+        .collect()
+}
+fn reduce<const C: usize>(coeff: &[(u32, i64)], pixel: impl Fn(u32) -> [u8; C]) -> [u8; C] {
+    let mut value = [1_i64 << 21; C];
+    for &(p, k) in coeff {
+        let rgb = pixel(p);
+        for ch in 0..C {
+            value[ch] += k * rgb[ch] as i64;
+        }
+    }
+    value.map(|n| (n >> 22).clamp(0, 255) as u8)
+}
+fn box_palette(im: &RgbaImage) -> RgbaImage {
+    let (w, h) = im.dimensions();
+    if h > w {
+        return imageops::flip_horizontal(&imageops::rotate90(&box_palette(
+            &imageops::flip_horizontal(&imageops::rotate90(im)),
+        )));
+    }
+    if (w, h) == (128, 128) {
+        return im.clone();
+    }
+    let xs = weights(w, 128, 128, false);
+    let ys = weights(h, 128, 128, false);
+    let temp = RgbaImage::from_fn(128, h, |x, y| {
+        image::Rgba(reduce(&xs[x as usize], |k| {
+            let mut p = im.get_pixel(k, y).0;
+            for ch in 0..3 {
+                p[ch] = ((p[ch] as u32 * p[3] as u32 + 127) / 255) as u8;
+            }
+            p
+        }))
+    });
+    RgbaImage::from_fn(128, 128, |x, y| {
+        let mut p = reduce(&ys[y as usize], |k| temp.get_pixel(x, k).0);
+        if p[3] > 0 {
+            for ch in 0..3 {
+                p[ch] = ((p[ch] as u32 * 255 / p[3] as u32).min(255)) as u8;
+            }
+        }
+        image::Rgba(p)
+    })
+}
 fn pixels(im: &RgbImage) -> Vec<f32> {
     let (w, h) = im.dimensions();
-    let side = w.max(h);
-    let edge = (side as f64 * 0.1).round_ties_even() as u32;
-    let n = side + 2 * edge;
-    let mut canvas = RgbImage::from_pixel(n, n, BG);
-    imageops::replace(
-        &mut canvas,
-        im,
-        ((n - w) as f64 / 2.).round_ties_even() as i64,
-        ((n - h) as f64 / 2.).round_ties_even() as i64,
-    );
-    let resized = imageops::resize(&canvas, 256, 256, imageops::FilterType::CatmullRom);
+    let xs = weights(w, 256 * w / w.min(h), 224, true);
+    let ys = weights(h, 256 * h / w.min(h), 224, true);
+    let temp = RgbImage::from_fn(224, h, |x, y| {
+        Rgb(reduce(&xs[x as usize], |k| im.get_pixel(k, y).0))
+    });
+    let resized = RgbImage::from_fn(224, 224, |x, y| {
+        Rgb(reduce(&ys[y as usize], |k| temp.get_pixel(x, k).0))
+    });
     let mut result = Vec::with_capacity(3 * 224 * 224);
     for ch in 0..3 {
-        for y in 16..240 {
-            for x in 16..240 {
+        for y in 0..224 {
+            for x in 0..224 {
                 result.push(
                     (resized.get_pixel(x, y)[ch] as f32 / 255. - [0.485, 0.456, 0.406][ch])
                         / [0.229, 0.224, 0.225][ch],

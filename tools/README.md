@@ -23,3 +23,5 @@ node tools/effects.mjs --source INPUT --base MOTION/couple-catalog.json --output
 ~~~
 
 커플 도구에서 --audio-info를 생략하면 수집 계획만 만든다. 변환 시 길이는 초 단위이며 각 항목에 duration이 필요하다. 효과와 동성 모션은 각 단계의 새 자산과 상위 자산을 함께 보존한다. 선택한 카탈로그의 참조가 모두 해석되는지 먼저 격리 환경에서 확인한다.
+
+검색 인덱스 생성 시 기존 NumPy 아카이브를 재사용하려면 --reuse-index BASIC_NPZ 또는 --reuse OUTFIT_NPZ를 지정한다. 각각 thumbnails와 cls, thumbnails와 features 배열이 필요하다. 고정 길이 유니코드 키와 384차원 float32 배열을 사용한다. 공통 표본 한 건을 재계산해 모델 호환성을 검사한다. 전체 캐시의 출처 검증은 별도로 필요하다. --model-info JSON 파일에 model과 model_revision을 함께 주면 출처를 기록하고, 생략하면 로컬 ONNX 파일의 SHA-256을 사용한다. 로컬 모델을 자동으로 내려받거나 내보내지 않는다.
