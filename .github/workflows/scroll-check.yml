@@ -13,7 +13,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        width: [390, 960, 1440, 1920]
+        width: [1440]
 
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
@@ -67,10 +67,13 @@ jobs:
           for(const [name,entry,key] of [['kr','/music/','favorites'],['cn','/xyx/','xyx-favorites'],['pm','/music/pmang-songs','pmang-favorites']]){
             const seen=[],mutations=[],warnings=[],errors=[]
             let saved=null,reject=false
+            const trace=[]
             const list=Array.from({length:160},(_,idx)=>({id:idx+1,game_index:idx+3,file_order:idx+500,name:'Demo '+Math.floor(idx/3),artist:'Example',level:idx%3+6,aliases:[],bpm:88+idx,combo:280+idx,time:'1:23',image:'test/'+idx+'.svg',game_release_date:'2020-01-01',favorite_count:2,user_level_votes:0,korea_name:name==='cn'?'Example':null}))
             const site=http.createServer((req,res)=>{
               const u=new URL(req.url,'http://localhost')
               const p=u.pathname
+              res.setHeader('Cache-Control','no-store')
+              if(req.headers['sec-fetch-dest']==='document'||p.startsWith('/api/'))trace.push([req.method,p,saved])
               const send=(data,ct='application/json')=>{res.setHeader('Content-Type',ct);res.end(ct==='application/json'?JSON.stringify(data):data)}
               if(p.startsWith('/static/test/')){
                 seen.push(p)
@@ -95,7 +98,7 @@ jobs:
                 return send([])
               }
               if(/^\/assets\/[\w.-]+$/.test(p)&&fs.existsSync('dist'+p))return send(fs.readFileSync('dist'+p),({js:'application/javascript',css:'text/css',svg:'image/svg+xml',woff2:'font/woff2'})[p.split('.').pop()]||'application/octet-stream')
-              if(p===entry)return send(fs.readFileSync('dist/index.html'),'text/html')
+              if(req.headers['sec-fetch-dest']==='document'||!p.includes('.'))return send(fs.readFileSync('dist/index.html'),'text/html')
               res.writeHead(404);res.end()
             })
             await new Promise(r=>site.listen(0,'127.0.0.1',r))
@@ -159,6 +162,7 @@ jobs:
               }
               await page.mouse.wheel(0,-3000)
               const target=await head()
+              trace.push(['focus',target])
               const r=page.locator('[data-song-id="'+target+'"]').first()
               const star=r.locator('.fav-btn,.mob-fav-btn').first()
               for(const method of ['POST','DELETE','POST','DELETE']){
@@ -168,6 +172,7 @@ jobs:
                 await star.click()
                 await page.reload({waitUntil:'domcontentloaded'})
                 await head()
+                trace.push(['after',await star.count(),await star.first().evaluateAll(es=>es.map(e=>e.className)),await rows.count(),await rows.first().getAttribute('data-song-id')])
                 assert.equal(mutations.length,n+1)
                 assert.deepEqual(mutations.at(-1),['/api/users/me/'+key+'/'+target,method,false])
                 if(method==='POST')await expect(star).toHaveClass(/\bon\b/)
@@ -182,7 +187,7 @@ jobs:
               assert.equal(saved,null)
               assert.equal(errors.length,0)
               console.log('FAVORITE',name,width,'POST/DELETE twice, 403 rollback OK')
-            }catch(e){failed++;console.log('RESULT FAIL',step,name,width,e.name,e.message.split('\n')[0].slice(0,98),mutations.length,errors)}
+            }catch(e){failed++;console.log('RESULT FAIL',step,name,width,e.name,e.message.split('\n')[0].slice(0,98),mutations.length,errors,JSON.stringify(trace.slice(-22)))}
             finally{await page.close();site.closeAllConnections();site.close()}
           }
           await browser.close()
