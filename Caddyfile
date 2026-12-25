@@ -101,6 +101,21 @@ handle_path /static/pmang_image/* {
 	root * /app/pmang_image
 	@existingPmang file
 	header @existingPmang Cache-Control "public, max-age=604800"
+	@existingKrCover {
+		method GET HEAD
+		path_regexp pmangCover ^/img_music/music_(627|825|1522|1525|1528|3669|3826|3842|3859|3863|3929|3937|3941|3949|3994|4024|4031|4051|4062|4102|4130|4138|4233|4244|4255|4266)[.]bmp$
+		not file
+		file {
+			root /app/rnr_image
+			try_files {path}
+		}
+	}
+	handle @existingKrCover {
+		header Cache-Control "no-cache"
+		file_server {
+			root /app/rnr_image
+		}
+	}
 	file_server
 }
 
