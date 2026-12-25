@@ -26,10 +26,17 @@ R2Archive는 알투비트의 음악과 의상 정보를 모아 둔 개인 프로
   </tbody>
 </table>
 
-## 기술 구성
+## 기술 스택
 
 | 구분 | 사용 기술 |
 |---|---|
-| 프론트엔드 | React, Vite, Zustand |
-| API ㆍ 데이터베이스 | Rust, Axum, PostgreSQL |
-| 웹 ㆍ 배포 | Caddy, GitHub Actions, GitHub Container Registry, K3s |
+| 프론트엔드 | React, React Router, Zustand, Vite |
+| 3D 의상 미리보기 | WebGL |
+| HTTP API | Rust, Axum, Tokio |
+| 데이터베이스 | PostgreSQL, tokio-postgres, deadpool-postgres |
+| 의상 이미지 검색 | ONNX Runtime |
+| 스크린샷 문자 인식 | Tesseract OCR |
+| 웹 서버 | Caddy |
+| 빌드 및 배포 | Docker, GitHub Actions, GitHub Container Registry, K3s |
+
+YouTube 조회 수를 갱신하는 정기 작업은 별도 Kubernetes CronJob에서 Python으로 실행합니다. 저장소에는 이 작업의 Rust 구현도 포함돼 있습니다.
