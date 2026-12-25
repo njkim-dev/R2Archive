@@ -1,0 +1,86 @@
+name: Repeated navigation, security notices and write persistence
+on:
+  push:
+    branches: [release/check-scroll-f0c7857]
+    paths: ['.github/workflows/scroll-replay.yml']
+permissions:
+  contents: read
+jobs:
+  ui:
+    if: github.repository == 'njkim-dev/R2Archive' && github.ref == 'refs/heads/release/check-scroll-f0c7857'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        width: [768, 1024, 1440, 1920]
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: f0c78579e854a16cab712a192ae2dcdc3fd5c1a2
+          persist-credentials: false
+          path: app
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: bf91129bc58d8ad4ac2bf2306113566961f45190
+          path: history
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /frontend/tests/
+            /frontend/playwright.config.js
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22'
+      - name: Verify tree identities and prepare built UI
+        working-directory: app/frontend
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD^{tree})" = 5c4dc1419e42d3abdfb0a9cea229552c611061ed
+          test "$(git -C ../../history rev-parse HEAD:frontend/tests)" = 06d475a939af0a9748c91306a222cdf0f449bc11
+          cp -r ../../history/frontend/{tests,playwright.config.js} .
+          test "$(grep -h 'test.skip(.*project.name !== ' tests/e2e/*.spec.js | wc -l)" = 10
+          sed -i -E '/^[[:space:]]*test\.skip\((testInfo|info)\.project\.name !== /d' tests/e2e/*.spec.js
+          cat > screen.config.js <<'JS'
+          import original from './playwright.config.js'
+          const baseURL='http://127.0.0.1:15151'
+          export default {...original,workers:1,retries:0,webServer:{command:'npm run preview -- --host 127.0.0.1 --port 15151 --strictPort',url:baseURL},use:{...original.use,baseURL,serviceWorkers:'block',trace:'off',screenshot:'off',launchOptions:{args:['--enable-unsafe-swiftshader','--use-angle=swiftshader','--mute-audio']}}}
+          JS
+          npm ci --no-audit --no-fund
+          npx --no-install playwright install chromium --only-shell
+      - name: Run existing tests on loopback with synthetic inputs
+        working-directory: app/frontend
+        env:
+          WIDTH: ${{ matrix.width }}
+          PART: '0'
+        run: |
+          cat > "$RUNNER_TEMP/check.sh" <<'SH'
+          set -euo pipefail
+          test "$(ls /sys/class/net)" = lo || test "$(ip -o link show | cut -d' ' -f2)" = 'lo:'
+          if [[ "$WIDTH:$PART" = 1440:1 ]];then node --test tests/*.test.js | tail -9;fi
+          export BUILT_CATALOG=1
+          npm run build >/dev/null
+          sed -i '/^  await page.unrouteAll/i\  await page.waitForLoadState("load")' tests/e2e/security-notice-pagination.spec.js
+          set +e
+          node node_modules/@playwright/test/cli.js test --config=screen.config.js --project="chromium-$WIDTH" --repeat-each=4 --grep 'showing the first page acknowledges|favorite stars persist|same-title difficulty rows keep' --reporter=dot,json > run.log 2>&1
+          rc=$?
+          set -e
+          node --input-type=module <<'JS'
+          import fs from 'node:fs'
+          const data=JSON.parse(fs.readFileSync(process.env.PLAYWRIGHT_JSON_OUTPUT_FILE))
+          const walk=({suites=[],specs=[]})=>{
+            for(const suite of suites)walk(suite)
+            for(const spec of specs)for(const t of spec.tests) {
+              const r=t.results.at(-1)
+              const match=r.error?.stack?.match(/spec\.js:(\d+):/)
+              if(t.status!=='expected'||r.status!=='passed')console.log('CASE',spec.file,spec.line,r.status,t.status,match?.[1])
+            }
+          }
+          walk(data)
+          const s=data.stats
+          console.log('STATS',JSON.stringify(s))
+          if(s.expected!==12||s.unexpected||s.skipped||s.flaky||data.errors.length)process.exit(1)
+          JS
+          exit "$rc"
+          SH
+          sudo unshare --net -- bash -c 'ip link set dev lo up; exec runuser -u "$1" -- env HOME="$2" PATH="$3" CI=true WIDTH="$4" PART="$5" PLAYWRIGHT_JSON_OUTPUT_FILE="$6/out.json" bash "$6/check.sh"' _ "$USER" "$HOME" "$PATH" "$WIDTH" "$PART" "$RUNNER_TEMP"
