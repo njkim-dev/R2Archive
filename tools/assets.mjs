@@ -140,7 +140,7 @@ export function searchIndex(catalog,assets,model,output,opts={}){
   for(const [name,at,n] of [['features',0,384],['colors',384,512],['aspects',896,1]])hashes['outfit-'+name+'.npy']=write('outfit-'+name+'.npy',series(full,at,n))
   write('outfit-manifest.json',{schema:'shop-outfit-search-v1',catalog_revision:shop.revision,count:full.length,hair_palettes,sha256:hashes})
 }
-if(process.argv[1]&&import.meta.url===pathToFileURL(path.resolve(process.argv[1])).href){
+if(process.argv[1]&&process.argv[1]!=='-'&&import.meta.url===pathToFileURL(fs.realpathSync(process.argv[1])).href){
   const names=['catalog','assets','model','output','md9','textures','input','format','limit','model-info','reuse','reuse-index']
   const {values:v}=parseArgs({options:Object.fromEntries(names.map(k=>[k,{type:'string'}]))})
   if(v.md9)console.log(preview(v.md9,v.textures,v.output))

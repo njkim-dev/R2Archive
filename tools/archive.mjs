@@ -142,7 +142,7 @@ export function categories(root){
   for(const k of Object.keys(items))items[k]=[...new Set(items[k])].sort((a,b)=>a-b)
   return {schema:1,source_sha256:hashes,items}
 }
-if(process.argv[1]&&import.meta.url===pathToFileURL(path.resolve(process.argv[1])).href){
+if(process.argv[1]&&process.argv[1]!=='-'&&import.meta.url===pathToFileURL(fs.realpathSync(process.argv[1])).href){
   const {values:v}=parseArgs({options:{'game-root':{type:'string'},output:{type:'string'},entry:{type:'string'}}})
   const dir=v['game-root']
   if(!dir||!v.output)throw Error('supply --game-root and --output')

@@ -397,7 +397,7 @@ export function merge(previous,current,images={},pairs=[]){
  }
  return result
 }
-if(process.argv[1]&&import.meta.url===pathToFileURL(path.resolve(process.argv[1])).href){
+if(process.argv[1]&&process.argv[1]!=='-'&&import.meta.url===pathToFileURL(realpathSync(process.argv[1])).href){
  const options=Object.fromEntries(['source','output','pose-source','previous','pairs'].map(k=>[k,{type:'string'}]))
  for(const k of ['plan','build','unreleased','metadata'])options[k]={type:'boolean'}
  const {values:v}=parseArgs({options})

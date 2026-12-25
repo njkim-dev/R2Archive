@@ -1,4 +1,4 @@
-import {readFileSync} from 'node:fs'
+import {readFileSync,realpathSync} from 'node:fs'
 import path from 'node:path'
 import {pathToFileURL} from 'node:url'
 import {parseArgs} from 'node:util'
@@ -205,7 +205,7 @@ export function paired(input,dir,base,manifest){
  json(path.join(dir,'same-sex-assets.json'),{...result,items})
  return result
 }
-if(process.argv[1]&&import.meta.url===pathToFileURL(path.resolve(process.argv[1])).href){
+if(process.argv[1]&&process.argv[1]!=='-'&&import.meta.url===pathToFileURL(realpathSync(process.argv[1])).href){
  const options=Object.fromEntries(['source','output','catalog','audio-info','paired','manifest'].map(k=>[k,{type:'string'}]))
  const {values:v}=parseArgs({options}),input=new Input(v.source)
  const built=v.paired?paired(input,v.output,v.paired,v.manifest):motion(input,v.output,v.catalog,v['audio-info']&&load(v['audio-info']))

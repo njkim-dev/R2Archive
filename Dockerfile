@@ -31,6 +31,9 @@ RUN test "$(dpkg --print-architecture)" = amd64 && \
     apt-get update && apt-get upgrade -y && \
     apt-get install -y --no-install-recommends ca-certificates openssl libgcc-s1 libstdc++6 libgomp1 \
         tesseract-ocr tesseract-ocr-eng tesseract-ocr-osd procps && \
+    rm -f /usr/share/gdb/auto-load/usr/lib/x86_64-linux-gnu/libstdc++.so.*-gdb.py && \
+    rm -rf /usr/share/gcc/python/libstdcxx && \
+    test -z "$(find /usr /opt /app -name '*.py' -o -name '*.pyc' -o -name 'libpython*' -o -name site-packages)" && \
     apt-get clean && rm -rf /var/lib/apt/lists/* && \
     useradd --uid 1026 --gid 100 --home-dir /app --no-create-home app && \
     install -d -m 0755 /etc/caddy
