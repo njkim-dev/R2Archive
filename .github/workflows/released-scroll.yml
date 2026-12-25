@@ -1,0 +1,172 @@
+name: Read-only cover smoke for released web assets
+on:
+  push:
+    branches: [release/check-scroll-f0c7857]
+    paths: ['.github/workflows/released-scroll.yml']
+permissions:
+  contents: read
+jobs:
+  guest:
+    if: github.repository == 'njkim-dev/R2Archive' && github.ref == 'refs/heads/release/check-scroll-f0c7857'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 17
+    env:
+      EXPECTED: f0c78579e854a16cab712a192ae2dcdc3fd5c1a2
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: f0c78579e854a16cab712a192ae2dcdc3fd5c1a2
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22'
+      - name: Snapshot previously published assets
+        run: node frontend/scripts/check-shop-rollout.mjs capture "$RUNNER_TEMP/snapshot.json"
+      - name: Verify previous and new assets through the switch
+        run: |
+          sed 's/await delay(6000)/await delay(18000)/' frontend/scripts/check-shop-rollout.mjs > "$RUNNER_TEMP/assets.mjs"
+          node "$RUNNER_TEMP/assets.mjs" watch "$RUNNER_TEMP/snapshot.json" "$EXPECTED"
+          sleep 21
+      - name: Check production through the public guest UI
+        working-directory: frontend
+        run: |
+          cat > view.mjs <<'JS'
+          import { chromium, expect } from '@playwright/test'
+          import assert from 'node:assert/strict'
+          const baseURL='https://r2archive.com'
+          const mark={'X-R2Archive-Test':'1','Cache-Control':'no-cache'}
+          for(const probe of ['live','ready']){
+            const res=await fetch(baseURL+'/api/health/'+probe,{headers:mark,redirect:'error'})
+            assert.equal(res.status,200)
+            console.log('HEALTH',probe,res.status)
+          }
+          const browser=await chromium.launch({args:['--mute-audio','--use-angle=swiftshader','--enable-unsafe-swiftshader']})
+          let broken=false
+          for(const width of [1440,390]){
+            const small=width===390
+            const ctx=await browser.newContext({baseURL,extraHTTPHeaders:mark,serviceWorkers:'block',viewport:{width,height:910},isMobile:small,hasTouch:small})
+            const log={width,reads:0,rejected:0,unexpected:0,masked:0,limited:0,server:0,cover404:0,alerts:0,js:0,network:0,audio:0}
+            let pending=0
+            await ctx.route('**/*',async route=>{
+              const req=route.request()
+              const url=new URL(req.url())
+              const p=url.pathname
+              if(url.origin!==baseURL||!['HEAD','GET'].includes(req.method())||p.includes('/analytics/')){log.rejected++;return route.abort()}
+              if(req.resourceType()==='media'||/\.(mp[34]|ogg|flac|m4a|wav|aac|webm)$/i.test(p)){log.audio++;return route.abort()}
+              if(p.startsWith('/api/')){
+                if(!/^\/api\/((xyx\/)?(songs(\/\d+)?|meta)|pmang-songs|auth\/(me|admin-status)|shop\/(items|meta|image-search\/(access|status)))$/.test(p)){log.masked++;return route.fulfill({json:p.endsWith('/perceived/stats')?{total:0,avg:null,distribution:[],mine:null}:[]})}
+              }else if(!/^\/(music\/(pmang-songs)?|xyx\/|shop|assets\/[\w./-]+\.(css|js|png|woff2?|jpe?g|webp|avif|svg|gif|ico)|static\/(xyx|pmang_image|rnr_image|shop)\/[^?]*\.(jpg|jpeg|png|gif|bmp|webp|svg|avif)|[\w.-]+\.(ico|woff2?|webmanifest|css|svg|png|js))?$/i.test(p)){
+                console.log('BLOCKED',req.resourceType(),p.split('/')[1]==='static'?'static':'resource');log.unexpected++;return route.abort()
+              }
+              pending++
+              try{
+                const response=await route.fetch({headers:{...req.headers(),...mark},timeout:20000,maxRedirects:0})
+                const n=response.status()
+                log.reads++
+                if(n>=300)console.log('HTTP',n,req.resourceType(),p.startsWith('/api/')?'api':p.startsWith('/static/')?'static':'page')
+                if(n===429)log.limited++
+                else if(n>=500)log.server++
+                else if(n===404&&p.startsWith('/static/'))log.cover404++
+                else if(n<200||n>=300)log.unexpected++
+                await route.fulfill({response})
+              }catch{log.network++;await route.abort().catch(()=>{})}
+              finally{pending--}
+            })
+            const page=await ctx.newPage()
+            page.setDefaultTimeout(14000)
+            page.on('dialog',d=>{log.alerts++;d.dismiss()})
+            page.on('pageerror',()=>log.js++)
+            let step='entry'
+            try{
+              await page.goto('/')
+              await expect(page.locator('meta[name="r2-release"]')).toHaveAttribute('content',process.env.EXPECTED)
+              for(const path of ['/music/','/xyx/','/music/pmang-songs']){
+                step=path+' list'
+                await page.waitForTimeout(1300)
+                await page.goto(path,{waitUntil:'domcontentloaded'})
+                const row=page.locator('[data-song-id]:visible').first()
+                await row.waitFor()
+                await page.keyboard.press('Escape')
+                const field=page.locator('input[placeholder*="검색어 입력"]:visible').first()
+                await field.fill('A+ 乂あ__안녕__0000');await row.waitFor({state:'hidden'})
+                await field.fill('');await row.waitFor()
+                if(!path.includes('pmang')){
+                  if(!small){
+                    const button=page.getByRole('columnheader',{name:/^BPM 기준/}).first()
+                    await button.click()
+                    await expect(button).toHaveAttribute('aria-sort',/ascending|descending/)
+                  }else{
+                    await page.getByRole('button',{name:'상세 필터',exact:true}).first().click()
+                    const bpm=page.locator('.mob-sort-row').filter({hasText:'BPM'}).locator('button').first()
+                    await bpm.click();await expect(bpm).toHaveAttribute('aria-pressed','true')
+                    await page.keyboard.press('Escape')
+                  }
+                }
+                step=path+' sample'
+                await page.waitForTimeout(400)
+                await page.mouse.move(width*.61,441)
+                await page.mouse.wheel(0,834)
+                await page.waitForTimeout(1200)
+                const q='[data-song-id] .title-thumb img, [data-song-id] .mob-art img'
+                await page.waitForFunction(sel=>[...document.querySelectorAll(sel)].filter(i=>i.naturalWidth&&i.getBoundingClientRect().top>360&&i.getBoundingClientRect().bottom<780).length>=3,q)
+                await page.waitForTimeout(420)
+                const {urls,n}=await page.evaluate(sel=>{
+                  const imgs=[...document.querySelectorAll(sel)].filter(i=>i.naturalWidth&&i.getBoundingClientRect().top>360&&i.getBoundingClientRect().bottom<780)
+                  window.keep=imgs.map(i=>({id:i.closest('[data-song-id]').dataset.songId,i}))
+                  window.loads=0
+                  document.addEventListener('load',e=>{if(e.target.matches?.(sel)&&keep.some(k=>k.id===e.target.closest('[data-song-id]').dataset.songId))loads++},true)
+                  return {urls:imgs.map(i=>i.src),n:imgs.length}
+                },q)
+                let reads=0
+                const track=r=>{if(urls.includes(r.url()))reads++}
+                page.on('request',track)
+                step=path+' scroll'
+                await page.mouse.wheel(0,1170)
+                await page.waitForFunction(()=>keep.every(k=>!k.i.isConnected))
+                await page.waitForTimeout(920)
+                await page.mouse.wheel(0,-1170)
+                await page.waitForTimeout(780)
+                page.off('request',track)
+                const measure=()=>page.evaluate(()=>({lost:keep.filter(k=>!k.i.isConnected||!k.i.naturalWidth||k.i.closest('[data-song-id]').dataset.songId!==k.id).length,loads}))
+                const returned=await measure()
+                console.log('SCROLL',width,path,n,reads,JSON.stringify(returned))
+                assert(n>=3&&reads===0&&returned.lost===0&&returned.loads===0)
+                for(const index of [1,0]){
+                  step=path+' panel '+index
+                  const [x,y]=await page.evaluate(idx=>{
+                    const {i,id}=keep[idx],b=i.getBoundingClientRect(),x=b.left+b.width/2,y=b.top+b.height/2
+                    const hit=document.elementFromPoint(x,y)
+                    if(hit.closest('[data-song-id]')?.dataset.songId!==id||hit.closest('a,button'))throw Error('not a visible cover')
+                    return [x,y]
+                  },index)
+                  if(small)await page.touchscreen.tap(x,y);else await page.mouse.click(x,y)
+                  const close=page.locator('.m-close:visible,.mob-detail-back:visible,.mob-detail.open button[aria-label="뒤로"]:visible').first()
+                  await close.waitFor()
+                  await page.waitForTimeout(650)
+                  assert.deepEqual(await measure(),{lost:0,loads:0})
+                  await close.click();await page.waitForTimeout(620)
+                  assert.deepEqual(await measure(),{lost:0,loads:0})
+                }
+                assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+3))
+                console.log('LIVE',width,path,'two catalog cycles OK')
+              }
+              step='shop'
+              await page.goto('/shop')
+              const card=page.locator('.shop-card:visible').first()
+              await card.waitFor()
+              const find=page.getByLabel('아이템 이름으로 검색',{exact:true})
+              await find.fill('__absent_7531');await card.waitFor({state:'hidden'})
+              await find.fill('');await card.waitFor()
+              console.log('LIVE',width,'shop search OK')
+            }catch(e){broken=true;console.log('RESULT FAIL',width,step,e.name,e.stack?.match(/view.mjs:\d+/)?.[0])}
+            for(let i=0;i<70&&(i<4||pending>0);i++)await page.waitForTimeout(210)
+            console.log('GUEST',JSON.stringify(log))
+            if(pending||log.limited||log.server||log.rejected||log.alerts||log.js||log.network||log.cover404||log.unexpected||log.audio)broken=true
+            await ctx.close()
+          }
+          await browser.close()
+          if(broken)process.exitCode=1
+          JS
+          npm ci --ignore-scripts --no-fund --no-audit
+          npx --no-install playwright install chromium --only-shell
+          node view.mjs
