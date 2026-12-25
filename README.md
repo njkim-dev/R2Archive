@@ -38,5 +38,3 @@ R2Archive는 알투비트의 음악과 의상 정보를 모아 둔 개인 프로
 | 스크린샷 문자 인식 | Tesseract OCR |
 | 웹 서버 | Caddy |
 | 빌드 및 배포 | Docker, GitHub Actions, GitHub Container Registry, K3s |
-
-YouTube 조회 수를 갱신하는 정기 작업은 별도 Kubernetes CronJob에서 Python으로 실행합니다. 저장소에는 이 작업의 Rust 구현도 포함돼 있습니다.
