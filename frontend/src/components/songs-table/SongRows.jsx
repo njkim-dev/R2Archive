@@ -19,6 +19,14 @@ function rowAriaLabel(song) {
   return `${song.name}, ${song.artist}, 난이도 ${song.level.toFixed(1)}. Enter 또는 Space로 상세 열기`
 }
 
+export function songRowKey(index, { items }) {
+  return items[index].id ?? 'separator'
+}
+
+export function VirtualSongRow({ index, style, data }) {
+  return data.renderRow(data.items[index], style, index)
+}
+
 export function CatalogCover({ src, ...props }) {
   const ref = useRef(null)
   useEffect(() => {
@@ -304,7 +312,7 @@ export function SongRow({
           </span>
         </div>}
 
-        <div className="td" role="cell" data-column="name">
+        <div key="title" className="td" role="cell" data-column="name">
           <div className="title-cell">
             <div className="title-thumb" style={{ background: artworkBg(song.id) }}>
               {song.image
@@ -360,7 +368,7 @@ export function SongRow({
         </span>
       </div>
 
-      <div className="td" role="cell" data-column="name">
+      <div key="title" className="td" role="cell" data-column="name">
         <div className="title-cell">
           <div className="title-thumb" style={{ background: artworkBg(song.id) }}>
             {song.image

@@ -2,7 +2,7 @@ import { useCallback, useMemo, useRef, useEffect } from 'react'
 import { FixedSizeList } from 'react-window'
 import AutoSizer from 'react-virtualized-auto-sizer'
 import useStore from '../../store/useStore'
-import { CatalogCover, useElementWidth } from '../songs-table/SongRows'
+import { CatalogCover, VirtualSongRow, songRowKey, useElementWidth } from '../songs-table/SongRows'
 import { CATALOG_FULL_TABLE_MIN_WIDTH, columnKey, hideColumnsForWidth, templateFromHeaders } from '../songs-table/TableLayout'
 import { levelBarColor, artworkBg, bpmWaveBars, fmt, fmtBpm, staticUrl } from '../../utils/helpers'
 
@@ -109,7 +109,7 @@ function SongRow({ song, style, onClick, isFav, canFav, onToggleFav, compact = f
         onClick={() => onClick?.(song)}
         onKeyDown={e => openRowFromKeyboard(e, song, onClick)}
       >
-        <div className="td" role="cell">
+        <div key="title" className="td" role="cell">
           <div className="title-cell">
             <div className="title-thumb" style={{ background: artworkBg(song.id) }}>
               {song.image && (
@@ -175,7 +175,7 @@ function SongRow({ song, style, onClick, isFav, canFav, onToggleFav, compact = f
 
       {showColumn('game_index') && <div className="td num" style={{ color: 'var(--fg-3)' }} role="cell">{song.game_index}</div>}
 
-      <div className="td" role="cell">
+      <div key="title" className="td" role="cell">
         <div className="title-cell">
           <div className="title-thumb" style={{ background: artworkBg(song.id) }}>
             {song.image && (
@@ -418,8 +418,7 @@ export default function PmangSongsTable({ exact, fuzzy, search, sort, onSort, on
     })
   }, [activeSongId, items, isMobile])
 
-  const Row = useCallback(({ index, style }) => {
-    const item = items[index]
+  const renderRow = (item, style) => {
     if (item === SEPARATOR) {
       return (
         <div style={{ ...style, display: 'flex', alignItems: 'center', gap: 10, padding: '0 16px', color: 'var(--fg-4)', fontSize: 12 }}>
@@ -458,7 +457,8 @@ export default function PmangSongsTable({ exact, fuzzy, search, sort, onSort, on
         active={active}
       />
     )
-  }, [items, onRowClick, pmangFavorites, canFav, togglePmangFavorite, isMobile, compact, colTemplate, hiddenColumns, activeSongId])
+  }
+  const rowData = { items, renderRow }
 
   if (isMobile) {
     const totalCount = exact.length + fuzzy.length
@@ -482,9 +482,11 @@ export default function PmangSongsTable({ exact, fuzzy, search, sort, onSort, on
                     width={width}
                     itemCount={items.length}
                     itemSize={80}
+                    itemData={rowData}
+                    itemKey={songRowKey}
                     onScroll={handleScroll}
                   >
-                    {Row}
+                    {VirtualSongRow}
                   </FixedSizeList>
                 )}
               </AutoSizer>
@@ -517,9 +519,11 @@ export default function PmangSongsTable({ exact, fuzzy, search, sort, onSort, on
                 itemCount={items.length}
                 itemSize={44}
                 style={{ overflowX: 'hidden' }}
+                itemData={rowData}
+                itemKey={songRowKey}
                 onScroll={handleScroll}
               >
-                {Row}
+                {VirtualSongRow}
               </FixedSizeList>
             )}
           </AutoSizer>

@@ -5,7 +5,7 @@ import AutoSizer from 'react-virtualized-auto-sizer'
 import useStore from '../store/useStore'
 import { isXyxMode } from '../utils/serverMode'
 import { readRestorableListState, setCurrentListScrollOffset, shouldRestoreListState } from '../utils/listState'
-import { MobileCard, SongRow, useElementWidth } from './songs-table/SongRows'
+import { MobileCard, SongRow, VirtualSongRow, songRowKey, useElementWidth } from './songs-table/SongRows'
 import {
   CATALOG_FULL_TABLE_MIN_WIDTH,
   COMPACT_HEADERS,
@@ -252,8 +252,7 @@ export default function SongsTable({
     openModal(song)
   }, [openModal])
 
-  const Row = useCallback(({ index, style }) => {
-    const item = items[index]
+  const renderRow = (item, style, index) => {
     if (item === SEPARATOR) {
       if (isMobile) {
         return (
@@ -315,7 +314,8 @@ export default function SongsTable({
         categories={categoriesBySongId.get(item.id) || []}
       />
     )
-  }, [items, handleRowClick, isMobile, favorites, canFav, toggleFavorite, isAdmin, tableMode, canDeleteSongs, onDeleteSong, showKoreaName, showPlayCount, showFavoriteCount, showOriginalBpmColumn, myPerceivedLevels, hiddenColumns, colTemplate, compact, activeSongId, categoriesBySongId])
+  }
+  const rowData = { items, renderRow }
 
   const totalCount = exact.length + fuzzy.length
   const empty = totalCount === 0
@@ -345,9 +345,11 @@ export default function SongsTable({
                       width={width}
                       itemCount={items.length}
                       itemSize={rowHeight}
+                      itemData={rowData}
+                      itemKey={songRowKey}
                       onScroll={handleScroll}
                     >
-                      {Row}
+                      {VirtualSongRow}
                     </FixedSizeList>
                   )
                 }}
@@ -377,9 +379,11 @@ export default function SongsTable({
                   itemCount={items.length}
                   itemSize={rowHeight}
                   style={{ overflowX: 'hidden' }}
+                  itemData={rowData}
+                  itemKey={songRowKey}
                   onScroll={handleScroll}
                 >
-                  {Row}
+                  {VirtualSongRow}
                 </FixedSizeList>
               )
             }}
