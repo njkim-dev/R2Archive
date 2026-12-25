@@ -23,6 +23,16 @@ RUN npm run build
 
 FROM ghcr.io/njkim-dev/r2archive@sha256:f165a0aeed7d5145eb4f07b91fae6165a17a49c249ac6ca25137657046b0c35e AS verified-x64
 
+FROM golang:1.27.5-trixie AS web-builder
+WORKDIR /build
+ENV GOTOOLCHAIN=local CGO_ENABLED=0
+RUN go mod init r2archive.local/web && \
+    go get github.com/caddyserver/caddy/v2/cmd/caddy@v2.11.9 \
+      golang.org/x/net@v0.64.0 github.com/klauspost/compress@v1.20.2 && \
+    go mod verify && \
+    go build -mod=readonly -trimpath -ldflags="-s -w" -o /usr/bin/caddy github.com/caddyserver/caddy/v2/cmd/caddy && \
+    /usr/bin/caddy version | grep -F v2.11.9
+
 FROM debian:trixie-slim AS runtime-slim
 WORKDIR /app
 ENV OMP_THREAD_LIMIT=1 API_UPSTREAM=localhost:8000
@@ -37,7 +47,7 @@ RUN test "$(dpkg --print-architecture)" = amd64 && \
     apt-get clean && rm -rf /var/lib/apt/lists/* && \
     useradd --uid 1026 --gid 100 --home-dir /app --no-create-home app && \
     install -d -m 0755 /etc/caddy
-COPY --from=verified-x64 /usr/bin/caddy /usr/bin/caddy
+COPY --from=web-builder /usr/bin/caddy /usr/bin/caddy
 COPY --from=verified-x64 /opt/onnx/ /opt/onnx/
 COPY --from=api-builder /build/target/release/r2archive-api /opt/server
 COPY licenses/ /usr/share/doc/r2archive/
