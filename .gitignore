@@ -1,7 +1,6 @@
 .env
 .env.local
 .env.*.local
-backend/.env
 frontend/.env
 frontend/.env.local
 node_modules/
@@ -9,11 +8,6 @@ frontend/node_modules/
 dist/
 frontend/dist/
 build/
-__pycache__/
-*.py[cod]
-*.pyo
-.venv/
-venv/
 .DS_Store
 Thumbs.db
 .vscode/

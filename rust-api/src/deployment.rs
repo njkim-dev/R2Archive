@@ -241,6 +241,10 @@ const TABLES: &[(&str, &str, &str)] = &[
 ];
 
 pub async fn database() -> Check<Pool> {
+    task_database(true).await
+}
+
+pub async fn task_database(check_tables: bool) -> Check<Pool> {
     let mut cfg = tokio_postgres::Config::new();
     let (host, port, db, user, capacity) = if DEPLOY {
         let db = required("DB_NAME")?;
@@ -323,7 +327,7 @@ pub async fn database() -> Check<Pool> {
         {
             return Err("database identity, writable primary or version");
         }
-        for (table, columns, permissions) in TABLES {
+        for (table, columns, permissions) in TABLES.iter().filter(|_| check_tables) {
             let query = format!("SELECT {columns} FROM {table} LIMIT 0");
             client.query(&query, &[]).await.map_err(|_| *table)?;
             let allowed = client

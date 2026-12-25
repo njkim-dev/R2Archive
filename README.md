@@ -31,5 +31,5 @@ R2Archive는 알투비트의 음악과 의상 정보를 모아 둔 개인 프로
 | 구분 | 사용 기술 |
 |---|---|
 | 프론트엔드 | React, Vite, Zustand |
-| API ㆍ 데이터베이스 | Python, FastAPI, Uvicorn, PostgreSQL |
+| API ㆍ 데이터베이스 | Rust, Axum, PostgreSQL |
 | 웹 ㆍ 배포 | Caddy, GitHub Actions, GitHub Container Registry, K3s |

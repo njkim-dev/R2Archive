@@ -83,7 +83,7 @@ fn load(m: &V, tag: String) -> Option<Engine> {
         #[cfg(target_os = "linux")]
         let dll = PathBuf::from("/opt/onnx/libonnxruntime.so");
         #[cfg(not(target_os = "linux"))]
-        let dll = PathBuf::from(".lab/venv/Lib/site-packages/onnxruntime/capi/onnxruntime.dll");
+        let dll = PathBuf::from(".lab/onnx/onnxruntime.dll");
         dll.canonicalize()
             .ok()
             .and_then(|path| ort::init_from(path).ok())

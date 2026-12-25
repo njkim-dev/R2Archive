@@ -1,10 +1,4 @@
 .env
-backend/.env
-backend/.env.example
-backend/migrations
-backend/run_migrations.py
-backend/requirements.txt
-backend/tests
 .git
 .github
 .codex-backups
@@ -12,8 +6,6 @@ backend/tests
 **/node_modules
 frontend/dist
 
-**/__pycache__
-*.pyc
 
 deploy
 docs
@@ -23,5 +15,4 @@ xyx
 pmang_image
 record_screenshots
 /shop
-**/*.pyd
 **/target

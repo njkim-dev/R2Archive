@@ -35,6 +35,7 @@ mod history;
 mod inventory;
 mod oauth;
 mod ocr;
+mod ops;
 mod outfit;
 mod preview;
 mod rankings;
@@ -714,8 +715,11 @@ fn main() {
     rt.block_on(serve())
 }
 async fn serve() {
-    eprintln!("runtime ready");
     std::panic::set_hook(Box::new(|_| eprintln!("request panic")));
+    if ops::dispatch().await {
+        return;
+    }
+    eprintln!("runtime ready");
     fn checked<T>(result: deployment::Check<T>) -> T {
         result.unwrap_or_else(|message| {
             eprintln!("startup blocked: {message}");
