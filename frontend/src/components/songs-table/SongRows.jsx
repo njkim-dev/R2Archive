@@ -3,6 +3,7 @@ import { Trash2 } from 'lucide-react'
 import useStore from '../../store/useStore'
 import { artworkBg, bpmWaveBars, displayPlayCount, fmt, fmtBpm, levelBarColor, staticUrl } from '../../utils/helpers'
 import { logPlay } from '../../api/client'
+import CatalogCover from './CatalogCover'
 import PersonalCategoryPicker from '../PersonalCategoryPicker'
 
 const COMBO_WARNING_TEXT = '공방에서 해당 노래 올콤하면 튕기는 버그가 있으니 주의하세요.'
@@ -27,55 +28,13 @@ export function VirtualSongRow({ index, style, data }) {
   return data.renderRow(data.items[index], style, index)
 }
 
-export function CatalogCover({ src, ...props }) {
-  const ref = useRef(null)
-  useEffect(() => {
-    const image = ref.current
-    if (!image) return
-    if (typeof IntersectionObserver === 'undefined') {
-      image.src = src
-      return
-    }
-    let timer
-    let visible = false
-    const schedule = () => {
-      clearTimeout(timer)
-      if (visible) timer = setTimeout(() => {
-        observer.disconnect()
-        document.removeEventListener('scroll', schedule, true)
-        image.src = src
-      }, 120)
-    }
-    const observer = new IntersectionObserver(entries => {
-      visible = entries[entries.length - 1].isIntersecting
-      schedule()
-    })
-    document.addEventListener('scroll', schedule, { capture: true, passive: true })
-    observer.observe(image)
-    return () => {
-      document.removeEventListener('scroll', schedule, true)
-      clearTimeout(timer)
-      observer.disconnect()
-    }
-  }, [src])
-  return <img key={src} ref={ref} {...props} />
-}
-
 function ArtworkThumbnail({ image }) {
   const source = staticUrl(image)
   const imageSrc = String(image).replace(/^\/+/, '').startsWith('xyx/')
     ? `${source}?v=${XYX_ARTWORK_CACHE_VERSION}`
     : source
 
-  return (
-    <CatalogCover
-      src={imageSrc}
-      alt=""
-      draggable={false}
-      style={{ width: '100%', height: '100%', objectFit: 'cover', borderRadius: 'inherit' }}
-      onError={e => { e.currentTarget.style.display = 'none' }}
-    />
-  )
+  return <CatalogCover src={imageSrc} />
 }
 
 function SongListenButton({ song }) {

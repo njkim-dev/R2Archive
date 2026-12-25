@@ -10,9 +10,10 @@ export const getPmangComments = (id) => api.get(`/pmang-songs/${id}/comments`).t
 export const addPmangComment = (id, body) => api.post(`/pmang-songs/${id}/comments`, body).then(r => r.data)
 export const getPmangRecords = (id) => api.get(`/pmang-songs/${id}/records`).then(r => r.data)
 export const addPmangRecord = (id, body) => api.post(`/pmang-songs/${id}/records`, body).then(r => r.data)
+const favoriteWrite = { adapter: 'fetch', fetchOptions: { keepalive: true } }
 export const getMyPmangFavorites = () => api.get('/users/me/pmang-favorites').then(r => r.data)
-export const addPmangFavorite = (id) => api.post(`/users/me/pmang-favorites/${id}`).then(r => r.data)
-export const removePmangFavorite = (id) => api.delete(`/users/me/pmang-favorites/${id}`).then(r => r.data)
+export const addPmangFavorite = (id) => api.post(`/users/me/pmang-favorites/${id}`, null, favoriteWrite).then(r => r.data)
+export const removePmangFavorite = (id) => api.delete(`/users/me/pmang-favorites/${id}`, favoriteWrite).then(r => r.data)
 export const getSong = (id) => api.get(apiPath(`/songs/${id}`, `/xyx/songs/${id}`)).then(r => r.data)
 
 export const getComments = (id) =>
@@ -83,9 +84,9 @@ export const checkNickname = (q) =>
   api.get('/users/check-nickname', { params: { q } }).then(r => r.data)
 export const getMyFlags = () => api.get(apiPath('/users/me/flags', '/users/me/xyx-flags')).then(r => r.data)
 export const addFavorite = (songId) =>
-  api.post(apiPath(`/users/me/favorites/${songId}`, `/users/me/xyx-favorites/${songId}`)).then(r => r.data)
+  api.post(apiPath(`/users/me/favorites/${songId}`, `/users/me/xyx-favorites/${songId}`), null, favoriteWrite).then(r => r.data)
 export const removeFavorite = (songId) =>
-  api.delete(apiPath(`/users/me/favorites/${songId}`, `/users/me/xyx-favorites/${songId}`)).then(r => r.data)
+  api.delete(apiPath(`/users/me/favorites/${songId}`, `/users/me/xyx-favorites/${songId}`), favoriteWrite).then(r => r.data)
 export const getMyRecords = () => api.get('/users/me/records').then(r => r.data)
 export const saveManualRecords = (entries) =>
   api.put('/users/me/records/manual', { entries }).then(r => r.data)

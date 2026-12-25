@@ -2,7 +2,8 @@ import { useCallback, useMemo, useRef, useEffect } from 'react'
 import { FixedSizeList } from 'react-window'
 import AutoSizer from 'react-virtualized-auto-sizer'
 import useStore from '../../store/useStore'
-import { CatalogCover, VirtualSongRow, songRowKey, useElementWidth } from '../songs-table/SongRows'
+import CatalogCover from '../songs-table/CatalogCover'
+import { VirtualSongRow, songRowKey, useElementWidth } from '../songs-table/SongRows'
 import { CATALOG_FULL_TABLE_MIN_WIDTH, columnKey, hideColumnsForWidth, templateFromHeaders } from '../songs-table/TableLayout'
 import { levelBarColor, artworkBg, bpmWaveBars, fmt, fmtBpm, staticUrl } from '../../utils/helpers'
 
@@ -84,6 +85,11 @@ function TableHeader({ sort, onSort, headers = HEADERS, colTemplate = COL_TEMPLA
   )
 }
 
+function PmangCover({ image }) {
+  const basename = image.split('/').pop()
+  return <CatalogCover src={staticUrl(image)} fallbackSrc={staticUrl(`rnr_image/img_music/${basename}`)} />
+}
+
 function SongRow({ song, style, onClick, isFav, canFav, onToggleFav, compact = false, colTemplate = COL_TEMPLATE, hiddenColumns, active = false }) {
   const showColumn = (key) => !hiddenColumns?.has(key)
   const displayLv = song.level / 2
@@ -113,21 +119,7 @@ function SongRow({ song, style, onClick, isFav, canFav, onToggleFav, compact = f
           <div className="title-cell">
             <div className="title-thumb" style={{ background: artworkBg(song.id) }}>
               {song.image && (
-                <CatalogCover
-                  src={staticUrl(song.image)}
-                  alt=""
-                  style={{ width: '100%', height: '100%', objectFit: 'cover', borderRadius: 'inherit' }}
-                  onError={e => {
-                    const el = e.currentTarget
-                    if (!el.dataset.fallback) {
-                      el.dataset.fallback = '1'
-                      const basename = song.image.split('/').pop()
-                      el.src = staticUrl(`rnr_image/img_music/${basename}`)
-                    } else {
-                      el.style.display = 'none'
-                    }
-                  }}
-                />
+                <PmangCover image={song.image} />
               )}
             </div>
             <span className="title-main">{song.name}</span>
@@ -179,21 +171,7 @@ function SongRow({ song, style, onClick, isFav, canFav, onToggleFav, compact = f
         <div className="title-cell">
           <div className="title-thumb" style={{ background: artworkBg(song.id) }}>
             {song.image && (
-              <CatalogCover
-                src={staticUrl(song.image)}
-                alt=""
-                style={{ width: '100%', height: '100%', objectFit: 'cover', borderRadius: 'inherit' }}
-                onError={e => {
-                  const el = e.currentTarget
-                  if (!el.dataset.fallback) {
-                    el.dataset.fallback = '1'
-                    const basename = song.image.split('/').pop()
-                    el.src = staticUrl(`rnr_image/img_music/${basename}`)
-                  } else {
-                    el.style.display = 'none'
-                  }
-                }}
-              />
+              <PmangCover image={song.image} />
             )}
           </div>
           <span className="title-main">{song.name}</span>
@@ -289,21 +267,7 @@ function MobileCard({ song, style, onClick, isFav, canFav, onToggleFav, active =
       )}
       <div className="mob-art" style={{ background: artworkBg(song.id) }}>
         {song.image
-          ? <CatalogCover
-              src={staticUrl(song.image)}
-              alt=""
-              style={{ width: '100%', height: '100%', objectFit: 'cover', borderRadius: 'inherit' }}
-              onError={e => {
-                const el = e.currentTarget
-                if (!el.dataset.fallback) {
-                  el.dataset.fallback = '1'
-                  const basename = song.image.split('/').pop()
-                  el.src = staticUrl(`rnr_image/img_music/${basename}`)
-                } else {
-                  el.style.display = 'none'
-                }
-              }}
-            />
+          ? <PmangCover image={song.image} />
           : <span style={{ fontFamily: '"JetBrains Mono",monospace', fontWeight: 700, fontSize: 13, color: 'oklch(0.98 0.01 270 / 0.9)' }}>
               {initials}
             </span>

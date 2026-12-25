@@ -37,8 +37,9 @@ export const getSharedShopImage = (token, signal) => api.get(`/image-search/shar
 export const getShopItems = (params, signal) => api.get('/items', { params, signal }).then(r => r.data)
 export const getShopItem = (id, version, signal) => api.get(`/items/${id}`, { params: { version }, signal }).then(r => r.data)
 export const getShopFavorites = signal => api.get('/favorites', { signal }).then(r => r.data)
-export const saveShopFavorite = (id, version) => api.post(`/favorites/${id}`, null, { params: { version } }).then(r => r.data)
-export const deleteShopFavorite = id => api.delete(`/favorites/${id}`).then(r => r.data)
+const favoriteWrite = { adapter: 'fetch', fetchOptions: { keepalive: true } }
+export const saveShopFavorite = (id, version) => api.post(`/favorites/${id}`, null, { ...favoriteWrite, params: { version } }).then(r => r.data)
+export const deleteShopFavorite = id => api.delete(`/favorites/${id}`, favoriteWrite).then(r => r.data)
 export const clearShopFavorites = slot => api.delete('/favorites', { params: { slot: slot || undefined } }).then(r => r.data)
 export const getShopWardrobe = (version, signal) => api.get('/wardrobe', { params: { version }, signal }).then(r => r.data)
 export const saveShopWardrobe = (id, version) => api.post(`/wardrobe/${id}`, null, { params: { version } }).then(r => r.data)
