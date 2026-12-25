@@ -1,0 +1,101 @@
+name: Release verified linux image 89d68e2
+on:
+  push:
+    branches: [release/verify-oci-89d68e2]
+    paths: ['.github/workflows/release-89d68e2.yml']
+permissions:
+  contents: read
+  packages: write
+concurrency:
+  group: publish-89d68e2bff8741e83936a48de45a9c16bf5b7fc7
+  cancel-in-progress: false
+jobs:
+  promote:
+    if: github.repository == 'njkim-dev/R2Archive' && github.ref == 'refs/heads/release/verify-oci-89d68e2'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    env:
+      COMMIT: 89d68e2bff8741e83936a48de45a9c16bf5b7fc7
+      EXPECTED: sha256:66320b7281426bde997340006fdfd69e2f3ca194cebe59c8a6620e8b14e7a301
+      CONFIG: sha256:7937b817b994b2872c44927133075a347af9922faad1fd1c785f6dc0d0a920a7
+      IMAGE: ghcr.io/njkim-dev/r2archive
+      SOURCE_DATE_EPOCH: '1798182900'
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: 89d68e2bff8741e83936a48de45a9c16bf5b7fc7
+          path: app
+          persist-credentials: false
+      - name: Require reviewed source and reproduce the single-platform OCI archive
+        run: |
+          set -euo pipefail
+          test "$(git -C app rev-parse HEAD)" = "$COMMIT"
+          test -z "$(git -C app status --porcelain)"
+          test "$(git -C app rev-parse 'HEAD^{tree}')" = 590a35203fbea162adf153a66504058f8d8aebac
+          test "$(git ls-remote --exit-code https://github.com/njkim-dev/R2Archive.git refs/heads/main | cut -f1)" = "$COMMIT"
+          docker buildx create --name release --driver docker-container --driver-opt image=moby/buildkit@sha256:806a47f64ca083ba5729962932a9a5221cce2caf09948e20e671161835091f0c >/dev/null
+          docker buildx build --builder release --platform linux/amd64 --provenance=false --sbom=false \
+            --build-arg SOURCE_DATE_EPOCH="$SOURCE_DATE_EPOCH" --build-arg RELEASE_SHA="$COMMIT" \
+            --metadata-file "$RUNNER_TEMP/build.json" --output "type=oci,name=docker.io/library/r2-candidate:amd64,dest=$RUNNER_TEMP/release.oci.tar,rewrite-timestamp=true,compression=gzip" app
+          docker buildx rm release
+          test "$(jq -r '."containerimage.digest"' "$RUNNER_TEMP/build.json")" = "$EXPECTED"
+          test "$(jq -r '."containerimage.config.digest"' "$RUNNER_TEMP/build.json")" = "$CONFIG"
+          if ! command -v skopeo >/dev/null;then
+            sudo apt-get update -qq
+            sudo apt-get install -y -qq --no-install-recommends skopeo
+          fi
+          skopeo inspect --raw "oci-archive:$RUNNER_TEMP/release.oci.tar" > "$RUNNER_TEMP/manifest"
+          echo "${EXPECTED#sha256:}  $RUNNER_TEMP/manifest" | sha256sum -c -
+          test "$(jq -r '.config.digest' "$RUNNER_TEMP/manifest")" = "$CONFIG"
+          test "$(jq -r '.layers|length' "$RUNNER_TEMP/manifest")" = 3
+          if ! docker load -i "$RUNNER_TEMP/release.oci.tar" || ! docker inspect --type=image r2-candidate:amd64 >/dev/null 2>&1;then
+            skopeo copy "oci-archive:$RUNNER_TEMP/release.oci.tar" "docker-daemon:r2-candidate:amd64"
+          fi
+          test "$(docker image inspect --format '{{.Id}}' r2-candidate:amd64)" = "$CONFIG"
+          test "$(docker image inspect --format '{{.Config.User}}' r2-candidate:amd64)" = '1026:100'
+          docker run --rm --network none --cap-drop ALL --security-opt no-new-privileges --read-only --tmpfs /tmp --entrypoint /opt/server r2-candidate:amd64 validate-web
+          echo "MATCH $COMMIT $EXPECTED $CONFIG"
+      - name: Scan the verified runtime including unfixed findings
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25
+        with:
+          cache: false
+          image-ref: r2-candidate:amd64
+          scanners: vuln,secret
+          format: json
+          output: runtime.json
+          exit-code: '0'
+          ignore-unfixed: false
+      - name: Require clean high and critical scan and locked sources
+        run: |
+          set -euo pipefail
+          trivy fs --scanners vuln --format json --output source.json app
+          for report in runtime.json source.json;do
+            jq -er '(.Results|length)>0 and ([.Results[] | .Secrets[]?]|length)==0 and ([.Results[].Vulnerabilities[]? | select(.Severity=="HIGH" or .Severity=="CRITICAL")]|length)==0' "$report"
+            jq '[.Results[] | .Vulnerabilities[]? | .Severity] | group_by(.) | map({severity:.[0],count:length})' "$report"
+          done
+          jq -e '[.Results[]|select(.Class=="lang-pkgs")]|length>=3' source.json
+          jq -e '.Metadata.OS.Family=="ubuntu" and .Metadata.OS.Name=="26.04"' runtime.json
+      - name: Promote the verified compressed bytes without replacing any tag
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(git ls-remote --exit-code https://github.com/njkim-dev/R2Archive.git refs/heads/main | cut -f1)" = "$COMMIT"
+          file="$RUNNER_TEMP/release.oci.tar"
+          auth="$RUNNER_TEMP/release-auth.json"
+          trap 'skopeo logout --authfile "$auth" ghcr.io >/dev/null 2>&1 || true' EXIT
+          printf %s "$GH_TOKEN" | skopeo login --authfile "$auth" --username "$GITHUB_ACTOR" --password-stdin ghcr.io
+          unset GH_TOKEN
+          inspect(){ skopeo inspect --authfile "$auth" --raw "docker://$1" > "$RUNNER_TEMP/check-manifest"; }
+          verify(){ echo "${EXPECTED#sha256:}  $RUNNER_TEMP/check-manifest" | sha256sum -c -; }
+          if inspect "$IMAGE:$COMMIT" 2>"$RUNNER_TEMP/check-error";then
+            verify
+          else
+            grep -Eiq 'manifest unknown|manifest_unknown|manifest.*not found|name unknown' "$RUNNER_TEMP/check-error" || { echo "Tag state uncertain"; exit 1; }
+            skopeo copy --authfile "$auth" --preserve-digests "oci-archive:$file" "docker://$IMAGE:$COMMIT"
+          fi
+          inspect "$IMAGE:$COMMIT"
+          verify
+          inspect "$IMAGE@$EXPECTED"
+          verify
+          echo "VERIFIED $IMAGE:$COMMIT@$EXPECTED"
