@@ -30,7 +30,9 @@ RUN go mod init r2archive.local/web && \
     go get github.com/caddyserver/caddy/v2/cmd/caddy@v2.11.9 \
       golang.org/x/net@v0.64.0 github.com/klauspost/compress@v1.20.2 && \
     go mod verify && \
-    go build -mod=readonly -trimpath -ldflags="-s -w" -o /usr/bin/caddy github.com/caddyserver/caddy/v2/cmd/caddy && \
+    printf '%s\n' 'package main' 'import caddycmd "github.com/caddyserver/caddy/v2/cmd"' 'import _ "github.com/caddyserver/caddy/v2/modules/standard"' 'func main() { caddycmd.Main() }' > main.go && \
+    go build -mod=readonly -trimpath -ldflags="-s -w" -o /usr/bin/caddy . && \
+    go version -m /usr/bin/caddy | grep -E 'dep[[:space:]]+github.com/caddyserver/caddy/v2[[:space:]]+v2\.11\.9[[:space:]]' && \
     /usr/bin/caddy version | grep -F v2.11.9
 
 FROM debian:trixie-slim AS runtime-slim
